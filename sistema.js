@@ -150,8 +150,9 @@
         const id = decodeURIComponent(m[1]);
         const { data, error } = await sb.storage.from('sistema').download(id);
         if (!error && data) return new Response(data, { status: 200, headers: { 'Content-Type': data.type || 'application/octet-stream' } });
+        throw new Error('Não consegui baixar o arquivo guardado (' + ((error && (error.message || error.statusCode)) || 'sem resposta') + ')');
       }
-    } catch (e) {}
+    } catch (e) { if (/baixar o arquivo/.test(e.message)) throw e; }
     return fetchOrig(input, init);
   };
 
