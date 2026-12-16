@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797457401"></script>
+<script src="sistema.js?v=1797461779"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -588,7 +588,9 @@ button.p:hover{background:#a91f25}
   <div class="row"><button class="b p" id="lGerar" type="button">Escrever textos com IA (pesquisa o bairro e a cidade)</button><span class="note" id="lGerMsg"></span></div>
   <div id="lSecs" style="margin-top:12px"></div></div>
 
- <div class="card"><div id="lFalta" class="falta" hidden></div><div class="row">
+ <div class="card"><div id="lRev" class="falta" hidden style="border-color:#c98a1a;background:#fff8ea"></div><div id="lFalta" class="falta" hidden></div><div class="row">
+  <button class="b n" id="lTudo" type="button">Completar tudo e revisar</button>
+  <button class="b" id="lRevBtn" type="button">Revisar laudo</button>
   <button class="b p" id="lPdf" type="button">Baixar laudo em PDF</button>
   <button class="b" id="lCheck" type="button">Conferir o que falta</button>
   <button class="b n" id="lSave" type="button">Salvar laudo</button>
@@ -1686,7 +1688,8 @@ ${imgs.length?'Há '+imgs.length+' imagem(ns): podem ser matrícula, IPTU, CCIR,
 Preencha só o que a informação traz; nunca invente. Em textos longos, complete o texto atual em vez de apagá-lo.
 Responda só com JSON: {"resposta":"frase curta em português dizendo o que preencheu e o que falta","campos":{"chave":"valor"}}`,opts);
   for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=String(v).trim();if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',2500)}
-  calc();w.className='msg a';w.textContent=String(r?.resposta||'Preenchido.')}
+  calc();w.className='msg a';w.textContent=String(r?.resposta||'Preenchido.');lCollect();
+  const pede=/complet|prepar|fa[çc]a o laudo|monte|finaliz|pronto|tudo/i.test(t);if((L.l_end||L.l_mat)&&L.l_cidade&&(pede||!L._autoChat)){L._autoChat=true;lBubble('Agora vou completar o resto sozinho: localização, textos do bairro, amostras e revisão. Deixe a tela aberta.','a');lCompletar(true)}}
  catch(e){w.className='msg a';w.textContent={not_granted:'Preciso da sua permissão para usar a IA. Tente de novo e permita.',rate_limited:'Muitos pedidos seguidos. Espere um pouco.',invalid_json:'Não entendi bem. Pode reescrever?'}[e.code]||'Algo deu errado. Tente de novo.'}
  finally{$('lSend').disabled=false}};
 
@@ -1697,7 +1700,7 @@ $('lDocAdd').onclick=()=>$('lDocIn').click();
 $('lDocIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){try{let r;if(assets){const u=await assets.upload(f);r={id:u.id,url:u.url||('/_blob/'+u.id)}}else r={id:null,url:URL.createObjectURL(f)};L.docs=L.docs||[];L.docs.push({...r,name:f.name||'documento',type:f.type})}catch(err){toast('Falha ao enviar '+f.name)}}renderDocs();if(fs.length&&sample&&(L.docs||[]).length)lAuto()};
 let lAutoOn=false;async function lAuto(){if(lAutoOn)return;lAutoOn=true;lBubble('Recebi os documentos. Vou ler, preencher a ficha, pesquisar o bairro e buscar as amostras. Leva alguns minutos: deixe o Sistema aberto nesta tela.','a');
  try{await $('lDocLer').onclick();if(SITE)await mapaGeoSite();if(!geoOk())try{await lGeo(true)}catch(e){}if(SITE)await mapaGeoSite();await lEscrever();lCollect();const AV=amAvalia();const ok=L.amostras.filter((a,i)=>!AV[i].mot.length).length;
-  lBubble(`Terminei. Amostras encontradas: ${L.amostras.length}, aceitas pelos critérios: ${ok} de ${amMin()} necessárias.`+(ok<amMin()?' Veja a seção 4: lá tem links dos portais para completar.':'')+' Ainda é com você: fotos da vistoria, valor venal (carnê do IPTU) e os prints dos anúncios. Confira tudo antes do PDF.','a');try{await lSave()}catch(e){}}
+  try{await lRevisar(true)}catch(e){}lBubble(`Terminei. Veja a revisão acima do botão do PDF. Amostras encontradas: ${L.amostras.length}, aceitas pelos critérios: ${ok} de ${amMin()} necessárias.`+(ok<amMin()?' Veja a seção 4: lá tem links dos portais para completar.':'')+' Ainda é com você: fotos da vistoria, valor venal (carnê do IPTU) e os prints dos anúncios. Confira tudo antes do PDF.','a');try{await lSave()}catch(e){}}
  catch(e){lBubble('Parei no meio ('+(e?.code||e?.message||'erro')+'). Toque em "Ler documentos" para continuar.','a')}finally{lAutoOn=false}}
 async function pdfPartes(url,maxImg){const out={txt:'',imgs:[]};if(!window.pdfjsLib)return out;const buf=await (await fetch(url)).arrayBuffer();const pdf=await pdfjsLib.getDocument({data:buf}).promise;const n=Math.min(pdf.numPages,10);
  for(let p=1;p<=n;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();const t=tc.items.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();const util=t.replace(/https?:\/\/\S+/g,'').replace(/valide (este documento|aqui)[^.]*?(seguir:|documento)/gi,'').replace(/[^A-Za-zÀ-ú]/g,'');if(util.length>=250){out.txt+=`\n[página ${p}] `+t;continue}
@@ -1821,6 +1824,51 @@ async function mapaAuto(){if(!SITE||!geoOk())return false;const la=num(L.l_lat),
  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W2-300,H2-26,300,26);g.fillStyle='#333';g.font='16px sans-serif';g.textAlign='right';g.fillText('© colaboradores do OpenStreetMap',W2-8,H2-8);
  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));if(!b)return false;L.mapa=await upImgL(new File([b],'mapa.jpg',{type:'image/jpeg'}));L.mapaAuto=true;renderMapa();return true}
 async function mapaGeoSite(){if(!SITE)return;try{lCollect();if(!geoOk()&&L.l_end)await geoOSM();if((!L.mapa||L.mapaAuto)&&geoOk())await mapaAuto()}catch(e){console.warn('mapa',e)}}
+
+// ===== completar tudo + revisão do laudo
+let lTudoOn=false;
+async function lCompletar(origem){if(lTudoOn||!sample)return;lTudoOn=true;const b=$('lTudo');if(b){b.disabled=true;b.textContent='Completando…'}
+ try{lCollect();if(typeof mapaGeoSite==='function')await mapaGeoSite();if(!geoOk()&&L.l_end)try{await lGeo(true)}catch(e){}if(typeof mapaGeoSite==='function')await mapaGeoSite();
+  if(LSECS.some(([k])=>!String(L.txt[k]||'').trim())||(L.amostras||[]).length<amMin())await lEscrever();
+  try{await lCompletaAm()}catch(e){}lCollect();calc();await lRevisar(true);
+  const AV=amAvalia();const ok=L.amostras.filter((a,i)=>!AV[i].mot.length).length;
+  lBubble(`Laudo completado${origem?' a partir do chat':''}. Amostras aceitas: ${ok} de ${amMin()}. Veja a revisão logo acima do botão do PDF.`,'a');try{if(L.l_sol)await lSave()}catch(e){}}
+ catch(e){lBubble('Parei no meio ('+(e?.code||e?.message||'erro')+'). Toque em "Completar tudo e revisar" para continuar.','a')}
+ finally{lTudoOn=false;if(b){b.disabled=false;b.textContent='Completar tudo e revisar'}}}
+$('lTudo').onclick=()=>lCompletar(false);
+function lChecagens(){lCollect();calc();const P=[];const add=(g,c,t)=>P.push({gravidade:g,campo:c,texto:t});
+ const ap=num(L.l_apriv),at=num(L.l_atot),am=num(L.l_amat),ai=num(L.l_aiptu);
+ if(ap&&at&&L.l_tipo==='Apartamento'&&at<ap)add('alta','Áreas','A área total ('+f2(at)+' m²) está menor que a privativa ('+f2(ap)+' m²). Em apartamento a total costuma ser maior.');
+ if(am&&ap&&Math.min(Math.abs(am-ap)/ap,at?Math.abs(am-at)/at:9)>0.05)add('média','Áreas','A área da matrícula ('+f2(am)+' m²) não bate com a privativa ('+f2(ap)+' m²) nem com a total.');
+ if(ai&&ap&&Math.abs(ai-ap)/ap>0.05&&(!at||Math.abs(ai-at)/at>0.05))add('média','Áreas','A área do IPTU ('+f2(ai)+' m²) difere mais de 5% das áreas do laudo.');
+ if(L.l_dref&&L.l_dref>today())add('média','Data de referência','A data de referência está no futuro.');
+ if(L.l_dvist&&L.l_dref&&L.l_dvist>L.l_dref)add('baixa','Datas','A vistoria está depois da data de referência do valor.');
+ const AV=amAvalia();const okA=L.amostras.filter((a,i)=>!AV[i].mot.length);
+ if(okA.length<amMin())add('alta','Amostras','Só '+okA.length+' amostra(s) aceita(s); o mínimo é '+amMin()+'. A média não tem base suficiente.');
+ const nv=L.amostras.filter(a=>!a.verif).length;if(nv)add('média','Amostras',nv+' amostra(s) ainda sem conferência do anúncio; elas não entram na média.');
+ if(CL){if(CL.cv>0.3)add('alta','Média','O coeficiente de variação das amostras é '+f2(CL.cv*100)+'% (acima de 30%): as amostras estão muito dispersas.');else if(CL.cv>0.15)add('baixa','Média','Coeficiente de variação de '+f2(CL.cv*100)+'%: dispersão moderada, vale conferir as amostras.');
+  CL.rows.forEach(r=>{if(Math.abs(r.u-CL.m)/CL.m>0.3)add('média','Amostra R'+r.i,'O m² desta amostra ('+brl(r.u)+') está mais de 30% longe da média ('+brl(CL.m)+').')});
+  const soma=CL.rows.filter(r=>r.ok!==false);const mm=soma.reduce((s,r)=>s+(CL.fat?r.h:r.u),0)/soma.length;if(!CL.fat&&Math.abs(mm-CL.m)>0.01)add('alta','Média','A média recalculada ('+brl(mm)+') difere da usada no laudo ('+brl(CL.m)+').');
+  const esp=Math.round(CL.m*CL.A*(1-CL.dp)/(parseInt(L.l_arred)||1))*(parseInt(L.l_arred)||1);if(Math.abs(esp-CL.calcV)>1)add('alta','Valor','O valor calculado não confere com média × área.');
+  if(num(L.l_vfinal)&&Math.abs(num(L.l_vfinal)-CL.calcV)/CL.calcV>0.1)add('média','Valor final','O valor final informado ('+brl(num(L.l_vfinal))+') está mais de 10% diferente do calculado ('+brl(CL.calcV)+'). Justifique no laudo.');
+  if(num(L.l_venal)&&CL.valor<num(L.l_venal))add('baixa','Valor venal','O valor de mercado ficou abaixo do valor venal do IPTU. Vale conferir.');
+  const dA=parseInt(L.l_dorm);if(!isNaN(dA))CL.rows.forEach(r=>{const a=L.amostras[r.orig-1];const d=parseInt(a?.dorm);if(!isNaN(d)&&Math.abs(d-dA)>1)add('baixa','Amostra R'+r.i,'Tem '+d+' dormitórios; o imóvel tem '+dA+'.')})}
+ lFaltando().forEach(([k,n])=>add('baixa','Falta preencher',n));
+ return P}
+async function lRevisar(auto){const box=$('lRev');const b=$('lRevBtn');if(b)b.disabled=true;box.hidden=false;box.innerHTML='<b>Revisando o laudo…</b>';
+ let P=lChecagens();
+ if(sample){try{const dados=Object.fromEntries(LF.map(k=>[k,L[k]]));const resumo=CL?{media_m2:CL.m,area:CL.A,valor:CL.valor,calculado:CL.calcV,amostras:CL.rows.map(r=>({ref:'R'+r.i,area:r.ar,preco:r.pr,m2:r.u,end:r.end}))}:null;
+  const r=await sample.json(`Você revisa um Parecer Técnico de Avaliação Mercadológica (PTAM) antes da entrega. Procure ERROS de preenchimento e de coerência, como: dados que se contradizem entre campos e textos (endereço, bairro, cidade, áreas, dormitórios, matrícula), números digitados errado, unidade trocada (m² x ha), textos que citam outro imóvel ou outra cidade, erros de português, valor final incoerente com a média, amostras incompatíveis com o imóvel. Não repita estes problemas já apontados: ${JSON.stringify(P.map(p=>p.texto))}.
+Dados do laudo: ${JSON.stringify(dados)}
+Textos: ${JSON.stringify(L.txt||{})}
+Cálculo: ${JSON.stringify(resumo)}
+Seja objetivo. Não invente problemas: se estiver tudo certo, devolva lista vazia. Responda só JSON: {"problemas":[{"gravidade":"alta|média|baixa","campo":"onde está","texto":"o que está errado e como corrigir, curto"}]}`,{cache:false,modelTier:'default'});
+  for(const p of (r?.problemas||[]))if(p&&p.texto)P.push({gravidade:['alta','média','baixa'].includes(p.gravidade)?p.gravidade:'média',campo:String(p.campo||''),texto:String(p.texto)})}catch(e){P.push({gravidade:'baixa',campo:'Revisão',texto:'A revisão pela IA não rodou agora ('+(e.code||'erro')+'). As conferências automáticas acima valem.'})}}
+ const ord={alta:0,'média':1,baixa:2};P.sort((a,b)=>ord[a.gravidade]-ord[b.gravidade]);L.revisao={d:new Date().toISOString(),P};
+ const cor={alta:'#b3261e','média':'#9a5b00',baixa:'#55606e'};
+ box.innerHTML='<b>Revisão do laudo'+(P.length?': '+P.filter(p=>p.gravidade!=='baixa'||p.campo!=='Falta preencher').length+' ponto(s) para conferir':': nada de errado encontrado')+'</b>'+(P.length?'<ul>'+P.map(p=>`<li><span style="color:${cor[p.gravidade]};font-weight:600">${esc(p.gravidade.toUpperCase())}</span> · ${esc(p.campo)}: ${esc(p.texto)}</li>`).join('')+'</ul>':'')+'<p class="note" style="margin:6px 0 0">A revisão ajuda, mas a conferência final é do avaliador.</p>';
+ if(!auto)box.scrollIntoView({behavior:'smooth',block:'center'});if(b)b.disabled=false;return P}
+$('lRevBtn').onclick=()=>lRevisar(false);
 $('lGeoBtn').onclick=async()=>{if(SITE){$('lGeoMsg').textContent='Buscando a localização…';const ok=await geoOSM().catch(()=>false);if(ok){L.mapa=L.mapaAuto?null:L.mapa;await mapaGeoSite();$('lGeoMsg').textContent='Coordenadas e mapa prontos (OpenStreetMap). Confira se o ponto está no imóvel.';return}}lGeo(false)};
 let geoT=null;['l_end','l_bairro','l_cidade'].forEach(id=>$(id).addEventListener('change',()=>{clearTimeout(geoT);geoT=setTimeout(()=>{lCollect();if(L.l_end&&L.l_cidade){L.l_lat='';L.l_lon='';$('l_lat').value='';$('l_lon').value='';if(L.mapaAuto){L.mapa=null;L.mapaAuto=false;renderMapa()}if(SITE)mapaGeoSite();else lGeo(true)}},1500)}));
 
@@ -1950,6 +1998,7 @@ async function lCompletaAm(){if(!sample||!$('amWeb')||$('amWeb').disabled)return
  if(L.amostras.some(a=>!a.verif&&a.fonte&&!a.verifMsg))await $('amVer').onclick();const AV2=amAvalia();if(L.amostras.filter((a,i)=>!AV2[i].mot.length).length<amMin()&&(!L._amBusca||Date.now()-L._amBusca>10*60000)){L._amBusca=Date.now();await $('amWeb').onclick()}}
 $('lPdf').onclick=async()=>{const b=$('lPdf');lCollect();if(sample&&LSECS.some(([k])=>!String(L.txt[k]||'').trim())){b.disabled=true;b.textContent='Escrevendo textos…';try{await lEscrever()}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}lCollect()}
  if(sample){b.disabled=true;b.textContent='Completando amostras…';try{if(SITE)await mapaGeoSite();if(!geoOk()&&L.l_end)await lGeo(true);if(SITE)await mapaGeoSite();await lCompletaAm()}catch(e){}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}lCollect()}
+ try{await lRevisar(true)}catch(e){}
  const FAL=lFaltando();lMostraFalta(FAL,true);if(FAL.length){toast('Faltam '+FAL.length+' item(ns). Veja a lista e escolha se quer gerar assim mesmo.');return}await lGerarPDF()};
 async function lGerarPDF(){const b=$('lPdf');b.disabled=true;b.textContent='Gerando…';try{await lSave(true);const doc=await buildLaudoPDF();const blob=doc.output('blob');const fn='PTAM '+(L.numero||'').replace('/','-')+' - '+L.l_sol.replace(/[\\/:*?"<>|]/g,'')+'.pdf';
  if(downloads){try{await downloads.save({filename:fn,data:blob});toast('Laudo salvo')}catch(e){if(e.code!=='declined')toast('Não foi possível baixar: '+(e.message||e.code))}}else window.open(URL.createObjectURL(blob),'_blank')}
