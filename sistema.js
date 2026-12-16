@@ -215,7 +215,8 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const code = r.status === 401 ? 'session_expired' : j.code === 'refusal' ? 'refused' : j.code === 'limite' ? 'rate_limited' : j.code || 'failed';
-        if (j.code === 'sem_chave') avisoIA('A IA ainda não está ligada: falta cadastrar a chave da IA (ANTHROPIC_API_KEY) no Supabase. O resto do Sistema funciona normalmente.');
+        if (j.code === 'sem_chave') avisoIA('A IA ainda não está ligada: falta cadastrar a chave grátis do Google (GEMINI_API_KEY) no Supabase. O resto do Sistema funciona normalmente.');
+        if (j.code === 'chave') avisoIA('A chave do Google (GEMINI_API_KEY) foi recusada. Confira se copiou a chave inteira. Detalhe: ' + (j.erro || ''));
         throw erro(j.erro || 'Falha na IA', code);
       }
       return lerJSON(j.texto);
