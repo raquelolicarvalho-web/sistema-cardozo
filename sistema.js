@@ -140,6 +140,21 @@
     },
   };
 
+  // ---------- leitura dos arquivos guardados direto do banco (não depende do service worker) ----------
+  const fetchOrig = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const m = url.match(/\/_blob\/([^?#]+)/);
+      if (m) {
+        const id = decodeURIComponent(m[1]);
+        const { data, error } = await sb.storage.from('sistema').download(id);
+        if (!error && data) return new Response(data, { status: 200, headers: { 'Content-Type': data.type || 'application/octet-stream' } });
+      }
+    } catch (e) {}
+    return fetchOrig(input, init);
+  };
+
   // ---------- arquivos ----------
   const assets = {
     async upload(f) {
