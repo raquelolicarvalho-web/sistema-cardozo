@@ -183,6 +183,15 @@
     if (i >= 0 && j > i) { try { return JSON.parse(t.slice(i, j + 1)); } catch (e) {} }
     throw erro('resposta fora do formato', 'invalid_json');
   }
+  function avisoIA(t) {
+    let b = document.getElementById('avisoIA');
+    if (!b) { b = document.createElement('div'); b.id = 'avisoIA'; b.setAttribute('role', 'alert');
+      b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:99998;background:#c1272d;color:#fff;padding:14px 44px 14px 16px;border-radius:10px;font:600 15px/1.4 Inter,system-ui,sans-serif;box-shadow:0 6px 24px #0004';
+      const x = document.createElement('button'); x.textContent = '×'; x.setAttribute('aria-label', 'Fechar');
+      x.style.cssText = 'position:absolute;top:4px;right:6px;background:none;border:0;color:#fff;font-size:26px;min-width:40px;min-height:40px;cursor:pointer';
+      x.onclick = () => b.remove(); b.appendChild(document.createElement('span')); b.appendChild(x); document.body.appendChild(b); }
+    b.firstChild.textContent = t;
+  }
   const sample = {
     async limits() { return { webSearch: true }; },
     async json(prompt, opts = {}) {
@@ -206,7 +215,7 @@
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const code = r.status === 401 ? 'session_expired' : j.code === 'refusal' ? 'refused' : j.code === 'limite' ? 'rate_limited' : j.code || 'failed';
-        if (j.code === 'sem_chave' && window.toast) try { toast(j.erro); } catch (e) {}
+        if (j.code === 'sem_chave') avisoIA('A IA ainda não está ligada: falta cadastrar a chave da IA (ANTHROPIC_API_KEY) no Supabase. O resto do Sistema funciona normalmente.');
         throw erro(j.erro || 'Falha na IA', code);
       }
       return lerJSON(j.texto);
