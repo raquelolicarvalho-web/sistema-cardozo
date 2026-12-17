@@ -208,9 +208,7 @@
       x.onclick = () => b.remove(); b.appendChild(document.createElement('span')); b.appendChild(x); document.body.appendChild(b); }
     b.firstChild.textContent = t;
   }
-  const sample = {
-    async limits() { return { webSearch: true }; },
-    async json(prompt, opts = {}) {
+  async function chamarIA(prompt, opts = {}) {
       const anexos = [];
       for (let x of (opts.images || []).slice(0, 20)) {
         if (typeof x === 'string') x = await (await fetch(x)).blob();
@@ -235,9 +233,12 @@
         if (j.code === 'chave') avisoIA('A chave do Google (GEMINI_API_KEY) foi recusada. Confira se copiou a chave inteira. Detalhe: ' + (j.erro || ''));
         throw erro(j.erro || 'Falha na IA', code);
       }
-      return lerJSON(j.texto);
-    },
-  };
+      return String(j.texto || '');
+  }
+  // Igual ao Claude: sample(texto) devolve {text}; sample.json(texto) devolve o JSON já lido.
+  const sample = async (prompt, opts = {}) => ({ text: await chamarIA(prompt, opts) });
+  sample.json = async (prompt, opts = {}) => lerJSON(await chamarIA(prompt, opts));
+  sample.limits = async () => ({ webSearch: true, images: true });
 
   const caps = { db, assets, downloads, sample };
   window.claude = { use: async nome => { await pronto; return caps[nome] || null; } };
