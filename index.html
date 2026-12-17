@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797550850"></script>
+<script src="sistema.js?v=1797551518"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1645,7 +1645,7 @@ function amAvalia(){lCollect();const A=areaCalc().A;const cA=(num(L.l_cArea)||30
   if(a.verif&&!a.dcons)a.dcons=today();
   if(!a.verif)mot.push('anúncio não conferido');
   if((a.tipo||L.l_tipo)!==L.l_tipo)mot.push('tipo diferente ('+(a.tipo||'')+')');
-  if(bairros.length&&end&&!bairros.some(b=>end.includes(b)))mot.push('fora da região/bairro');
+  if(bairros.length&&end&&!a.viz&&!bairros.some(b=>end.includes(b)))mot.push('fora da região/bairro');if(a.viz&&cid&&end&&!end.includes(cid))mot.push('outra cidade');
   if(cid&&end&&/,|-/.test(a.end)&&!end.includes(cid)&&!bairros.some(b=>end.includes(b))&&!mot.includes('fora da região/bairro'))mot.push('outra cidade');
   if(A&&ar&&Math.abs(ar-A)/A>cA)mot.push('área '+f2(ar)+' m² fora de ±'+f2(cA*100)+'%');
   const dA=parseInt(a.dorm);if(!isNaN(cD)&&!isNaN(dIA)&&!isNaN(dA)&&Math.abs(dA-dIA)>cD)mot.push(dA+' dorm. (imóvel tem '+dIA+')');
@@ -1756,7 +1756,7 @@ Responda só com JSON: {"resposta":"frase curta em português dizendo o que pree
  catch(e){w.className='msg a';w.textContent=({not_granted:'Preciso da sua permissão para usar a IA.',rate_limited:'Muitos pedidos seguidos. Espere um minuto e tente de novo.',image_rejected:'A IA recusou uma das imagens. Tente enviar fotos das páginas em vez do PDF.'}[e?.code]||'Não consegui ler os documentos agora. Tente de novo.')+(e?.code||e?.message?` (detalhe: ${e.code||''} ${String(e.message||'').slice(0,120)})`:'')}finally{b.disabled=false}};
 
 // ===== conferência automática dos anúncios (IA com acesso à internet)
-async function amConferir(i){const a=L.amostras[i];const url=String(a.fonte||'').trim();if(!url)return 'sem link';const u=/^https?:/i.test(url)?url:'https://'+url;
+async function amConferir(i){const a=typeof i==='object'?i:L.amostras[i];if(!a)return 'amostra não encontrada';const url=String(a.fonte||'').trim();if(!url)return 'sem link';const u=/^https?:/i.test(url)?url:'https://'+url;
  const r=await sample.json(`Abra e leia esta página de anúncio imobiliário: ${u}
 Verifique se a página existe e é UM anúncio específico (não uma busca ou listagem). Copie os dados exatamente como aparecem na página. Se a página não abrir (muitos portais bloqueiam leitura automática), faça uma busca pelo código do anúncio, pelo endereço ou pelo próprio link e use o TÍTULO e o RESUMO do resultado da busca que aponta para ESTE MESMO link: se ali aparecerem área e preço, isso vale como conferência (copie o trecho do título ou resumo). NUNCA invente: se não achar nem a página nem um resultado de busca deste mesmo link, responda {"aberto":false}.
 Responda só com JSON: {"aberto":true|false,"ativo":true|false,"area":número em m² (privativa/útil),"preco":número,"endereco":"rua/bairro/cidade como no anúncio","anunciante":"nome","creci":"CRECI e telefone se houver","codigo":"código do anúncio","detalhes":"dormitórios, suítes, vagas, condomínio e diferenciais","trecho":"frase copiada literalmente da página que mostra o preço"}`,{cache:false,webSearch:true});
@@ -1766,15 +1766,16 @@ Responda só com JSON: {"aberto":true|false,"ativo":true|false,"area":número em
  if(!a.anunc&&r.anunciante)a.anunc=String(r.anunciante);if(!a.anTel&&r.creci)a.anTel=String(r.creci);if(!a.cod&&r.codigo)a.cod=String(r.codigo);if(!a.det&&r.detalhes)a.det=String(r.detalhes);
  return ''}
 $('amVer').onclick=async()=>{if(!sample){toast('IA indisponível aqui');return}const lim=await sample.limits().catch(()=>null);if(!lim?.webSearch){$('amMsg').textContent='A conferência pela internet não está disponível neste aparelho. Abra os links e marque manualmente.';return}
- lCollect();const b=$('amVer');b.disabled=true;let ok=0,no=0;const idx=L.amostras.map((a,i)=>i).filter(i=>!L.amostras[i].verif&&L.amostras[i].fonte);
- for(const [k,i] of idx.entries()){$('amMsg').textContent=`Conferindo anúncio ${k+1} de ${idx.length}…`;const a=L.amostras[i];try{const m=await amConferir(i);if(m){a.verif=false;a.verifMsg='Não conferido: '+m;no++}else{a.verif=true;a.verifPor='conferido pela IA em '+fmtDate(today());a.verifMsg='';a.dcons=today();ok++}}catch(e){a.verifMsg='Não conferido: erro ao abrir ('+(e.code||'falha')+')';no++}}
+ lCollect();const b=$('amVer');b.disabled=true;let ok=0,no=0;const idx=L.amostras.filter(a=>a&&!a.verif&&a.fonte);
+ for(const [k,a] of idx.entries()){$('amMsg').textContent=`Conferindo anúncio ${k+1} de ${idx.length}…`;try{const m=await amConferir(a);if(m){a.verif=false;a.verifMsg='Não conferido: '+m;no++}else{a.verif=true;a.verifPor='conferido pela IA em '+fmtDate(today());a.verifMsg='';a.dcons=today();ok++}}catch(e){a.verifMsg='Não conferido: erro ao abrir ('+(e.code||'falha')+')';no++}}
+ for(const a of idx){if(L.amostras.includes(a))continue;const x=L.amostras.find(y=>y&&y.fonte===a.fonte);if(x)for(const k of ['verif','verifPor','verifMsg','dcons','anunc','anTel','cod','det'])if(a[k]!==undefined)x[k]=a[k]}
  renderAm();calc();b.disabled=false;$('amMsg').textContent=idx.length?`${ok} anúncio(s) confirmado(s) e ${no} não confirmado(s). Os não confirmados não entram na média.`:'Todos os anúncios com link já estão conferidos.'};
 // buscar referências na internet
 $('amWeb').onclick=async()=>{if(!sample){toast('IA indisponível aqui');return}lCollect();const lim=await sample.limits().catch(()=>null);if(!lim?.webSearch){amLinks('A busca automática na internet não está disponível neste aparelho. Abra os portais abaixo, escolha anúncios parecidos e cadastre aqui (ou faça a busca pelo computador).');return}
  if(!L.l_bairro&&!L.l_cidade){toast('Preencha bairro e cidade');return}
  const b=$('amWeb');b.disabled=true;$('amMsg').textContent='Buscando anúncios semelhantes… pode levar até 2 minutos.';
  const PORT=['ZAP Imóveis, Viva Real e Imovelweb','QuintoAndar, Loft, OLX, Chaves na Mão, SPimovel e sites de imobiliárias da região','qualquer portal ou imobiliária'];
- const busca=async(etapa)=>{const largo=etapa>=2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=areaCalc().A,fx=largo?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
+ const busca=async(etapa)=>{const largo=etapa>=2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=areaCalc().A,fx=(num(L.l_cArea)||30);
   const res=await sample(`${KB}\nPesquise na internet anúncios ATUAIS de venda de imóveis semelhantes a este, para uso como referências (amostras) em avaliação pelo método comparativo direto:
 Tipo: ${L.l_tipo}; bairro/região: ${L.l_bairro}; cidade: ${L.l_cidade}; área: ${ar} m²; dormitórios: ${L.l_dorm||'?'}; vagas: ${L.l_vaga||'?'}; padrão: ${L.l_padrao}.
 Nesta busca, procure principalmente em: ${PORT[etapa]}. Faça várias buscas curtas, por exemplo "${L.l_tipo} à venda ${L.l_bairro} ${L.l_cidade} ${ar} m²" e "${L.l_tipo} ${L.l_dorm||''} quartos ${L.l_bairro}". O título e o resumo da página do anúncio costumam trazer área e preço (ex.: "65 m² por R$ 727.000,00"): pode usar esses números, copiados exatamente.${ja.length?' Já tenho estes anúncios, não repita: '+ja.join(' , '):''}
@@ -1786,7 +1787,7 @@ Traga até 6 anúncios. Responda SOMENTE com um array JSON (sem texto antes ou d
   for(let et=0;et<3;et++){if(et>0&&L.amostras.filter(a=>num(a.area)&&num(a.preco)).length>=meta)break;
    $('amMsg').textContent=et===0?'Buscando anúncios semelhantes (1 de 3)… pode levar alguns minutos.':et===1?`Encontrei ${n}. Buscando em mais portais (2 de 3)…`:`Encontrei ${n}. Ampliando para bairros vizinhos (3 de 3)…`;
    let arr=[];try{arr=await busca(et)}catch(e){if(e.code==='not_granted'||e.code==='rate_limited')throw e;erros++;ultE=e;continue}
-   for(const a of arr){if(!num(a.area)||!num(a.preco))continue;const fo=String(a.fonte||'').trim();if(!/^https?:\/\//i.test(fo))continue;if(L.amostras.some(x=>x.fonte&&x.fonte===fo))continue;L.amostras.push({end:String(a.end||''),fonte:fo,tipo:TIPOS.some(t=>t[0]===a.tipo)?a.tipo:L.l_tipo,dorm:a.dorm!=null?String(parseInt(a.dorm)||''):'',data:/^\d{4}-\d{2}/.test(a.data||'')?String(a.data).slice(0,7):'',anunc:String(a.anunc||''),cod:String(a.cod||''),anTel:String(a.anTel||''),det:String(a.det||''),area:f2(num(a.area)),preco:f2(num(a.preco)),oferta:'1',cons:CONS.includes(a.cons)?a.cons:'Regular',pad:PAD.includes(a.pad)?a.pad:'Normal',loc:'1,00'});n++;if(et>=2)largo=true}
+   for(const a of arr){if(!num(a.area)||!num(a.preco))continue;const fo=String(a.fonte||'').trim();if(!/^https?:\/\//i.test(fo))continue;if(L.amostras.some(x=>x.fonte&&x.fonte===fo))continue;L.amostras.push({end:String(a.end||''),fonte:fo,tipo:TIPOS.some(t=>t[0]===a.tipo)?a.tipo:L.l_tipo,dorm:a.dorm!=null?String(parseInt(a.dorm)||''):'',data:/^\d{4}-\d{2}/.test(a.data||'')?String(a.data).slice(0,7):'',anunc:String(a.anunc||''),cod:String(a.cod||''),anTel:String(a.anTel||''),det:String(a.det||''),area:f2(num(a.area)),preco:f2(num(a.preco)),oferta:'1',cons:CONS.includes(a.cons)?a.cons:'Regular',pad:PAD.includes(a.pad)?a.pad:'Normal',loc:'1,00',viz:et>=2});n++;if(et>=2)largo=true}
    renderAm();calc()}
   renderAm();calc();if(n){await $('amVer').onclick()}if(n)$('amMsg').textContent=`${n} referência(s) encontrada(s)${largo?' (incluindo bairros vizinhos)':''}. Conferi cada link: as que não puderam ser confirmadas não entram na média. As que não passarem nos critérios ficam em vermelho.`;else amLinks(erros>=3?'A busca falhou ('+(ultE?.code||ultE?.message||'erro')+'). Toque em "Buscar amostras" de novo, ou abra os portais abaixo e cadastre aqui.':'Não encontrei anúncios com área e preço publicados. Abra os portais abaixo, escolha anúncios parecidos e cadastre aqui.')}
  catch(e){if(e.code==='rate_limited')$('amMsg').textContent='Limite de uso da IA atingido. Tente de novo em alguns minutos.';else if(e.code==='not_granted')$('amMsg').textContent='Preciso da sua permissão para usar a IA. Toque de novo e permita.';else amLinks('A busca demorou ou falhou ('+(e.code||e.message||'erro')+'). Tente de novo, ou abra os portais abaixo e cadastre os anúncios aqui.')}finally{b.disabled=false}};
