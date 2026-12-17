@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797550762"></script>
+<script src="sistema.js?v=1797550850"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1746,11 +1746,12 @@ Estado atual: ${JSON.stringify(est)}
 Texto extraído dos documentos:${li===0?(textos||' (nenhum; veja as imagens)'):' (já lido antes)'}
 ${lote.length?'Seguem '+lote.length+' imagem(ns) de páginas do documento (parte '+(li+1)+' de '+lotes.length+'). Preencha só o que aparecer nelas.':''}
 Regras: extraia somente o que estiver escrito nos documentos, nunca invente. Na matrícula, use o proprietário ATUAL (último registro de transmissão) e liste em l_docs as averbações, ônus, hipotecas, penhoras e indisponibilidades que ainda constem. Áreas: privativa/construída em l_apriv e total/terreno em l_atot; preencha também l_amat com a área que a matrícula traz (normalmente a privativa no apartamento). Números com vírgula decimal, como no documento (ex.: 133,891). Valor venal e IPTU anual vêm do carnê.
+CARACTERÍSTICAS DA VISTORIA: a escritura e a matrícula descrevem o imóvel. Use essa descrição para preencher os campos da vistoria que estiverem vazios: l_dorm (dormitórios, contando suítes), l_suite, l_banh (banheiros, lavabo e WC), l_vaga (vagas ou box de garagem), l_andar (andar ou pavimento), l_lazer (se citar áreas comuns), l_tipo, l_ocup (só se o documento disser) e l_idade (só se houver ano de construção ou habite-se: anos desde então). Em l_desc escreva, em texto corrido técnico, a descrição do imóvel conforme o documento: cômodos, pavimento, vaga, fração ideal, área comum, confrontações e o que mais constar, terminando com "conforme descrito na matrícula/escritura". Não preencha l_padrao nem l_cons, que dependem da vistoria.
 Responda só com JSON: {"resposta":"frase curta em português dizendo o que preencheu, de qual documento, e o que ainda falta","campos":{"chave":"valor"}}`,opts)}catch(e){ultErro=e;if(e.code==='not_granted')throw e;await new Promise(ok=>setTimeout(ok,1500))}}
   if(!r){falhas++;continue}if(r.resposta)resp.push(r.resposta);for(const [k,v] of Object.entries(r.campos||{})){if(v==null||v==='')continue;if(k==='l_docs'&&campos[k])campos[k]+='\n'+v;else campos[k]=v}}
   if(falhas===lotes.length)throw ultErro||new Error('sem resposta');
   const r={resposta:resp[resp.length-1]||'',campos};
-  let n=0;for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=numBR(k,v);if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;n++;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',4000)}
+  const VKEYS=new Set(['l_dorm','l_suite','l_banh','l_vaga','l_andar','l_lazer','l_desc','l_idade','l_ocup']);let n=0;for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);if(VKEYS.has(k)&&String(el.value||'').trim())continue;const val=numBR(k,v);if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;n++;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',4000)}
   calc();w.className='msg a';w.textContent=(r?.resposta||'Pronto.')+` (${n} campo(s) preenchido(s)`+(falhas?`; ${falhas} parte(s) não foram lidas, toque de novo para tentar`:'')+`. Confira com os documentos.)`}
  catch(e){w.className='msg a';w.textContent=({not_granted:'Preciso da sua permissão para usar a IA.',rate_limited:'Muitos pedidos seguidos. Espere um minuto e tente de novo.',image_rejected:'A IA recusou uma das imagens. Tente enviar fotos das páginas em vez do PDF.'}[e?.code]||'Não consegui ler os documentos agora. Tente de novo.')+(e?.code||e?.message?` (detalhe: ${e.code||''} ${String(e.message||'').slice(0,120)})`:'')}finally{b.disabled=false}};
 
