@@ -208,7 +208,27 @@
       x.onclick = () => b.remove(); b.appendChild(document.createElement('span')); b.appendChild(x); document.body.appendChild(b); }
     b.firstChild.textContent = t;
   }
-  async function chamarIA(prompt, opts = {}) {
+  // Fila: uma chamada à IA por vez, com pausa curta entre elas (o plano grátis do Google limita pedidos por minuto).
+  let fila = Promise.resolve(), ultimaIA = 0;
+  function chamarIA(prompt, opts = {}) {
+    const p = fila.then(async () => {
+      for (let t = 0; ; t++) {
+        const falta = 4000 - (Date.now() - ultimaIA); if (falta > 0) await new Promise(r => setTimeout(r, falta));
+        ultimaIA = Date.now();
+        try { return await chamarIA1(prompt, opts); }
+        catch (e) {
+          if (e.code !== 'rate_limited' || t >= 3) throw e;
+          const s = Math.min(Math.max(e.espera || 30, 10), 65);
+          avisoIA('O Google pediu uma pausa (limite do plano grátis). Continuo sozinho em ' + s + ' segundos, não feche a tela.');
+          await new Promise(r => setTimeout(r, s * 1000));
+          const b = document.getElementById('avisoIA'); if (b) b.remove();
+        }
+      }
+    });
+    fila = p.catch(() => {});
+    return p;
+  }
+  async function chamarIA1(prompt, opts = {}) {
       const anexos = [];
       for (let x of (opts.images || []).slice(0, 20)) {
         if (typeof x === 'string') x = await (await fetch(x)).blob();
@@ -231,7 +251,7 @@
         const code = r.status === 401 ? 'session_expired' : j.code === 'refusal' ? 'refused' : j.code === 'limite' ? 'rate_limited' : j.code || 'failed';
         if (j.code === 'sem_chave') avisoIA('A IA ainda não está ligada: falta cadastrar a chave grátis do Google (GEMINI_API_KEY) no Supabase. O resto do Sistema funciona normalmente.');
         if (j.code === 'chave') avisoIA('A chave do Google (GEMINI_API_KEY) foi recusada. Confira se copiou a chave inteira. Detalhe: ' + (j.erro || ''));
-        throw erro(j.erro || 'Falha na IA', code);
+        throw Object.assign(erro(j.erro || 'Falha na IA', code), { espera: j.espera || 0 });
       }
       return String(j.texto || '');
   }
