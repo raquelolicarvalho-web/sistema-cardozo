@@ -213,7 +213,7 @@
   function chamarIA(prompt, opts = {}) {
     const p = fila.then(async () => {
       for (let t = 0; ; t++) {
-        const falta = 4000 - (Date.now() - ultimaIA); if (falta > 0) await new Promise(r => setTimeout(r, falta));
+        const falta = 1000 - (Date.now() - ultimaIA); if (falta > 0) await new Promise(r => setTimeout(r, falta));
         ultimaIA = Date.now();
         try { return await chamarIA1(prompt, opts); }
         catch (e) {
