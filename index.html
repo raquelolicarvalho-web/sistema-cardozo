@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797544820"></script>
+<script src="sistema.js?v=1797550444"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1675,6 +1675,10 @@ lBubble('Me mande as anotações da vistoria e os dados da matrícula ou do IPTU
 const showLF=()=>$('lFiles').innerHTML=lImgs.map(f=>`<span>${esc(f.name||'imagem')}</span>`).join('');
 $('lAtt').onclick=()=>$('lImg').click();$('lImg').onchange=e=>{lImgs.push(...e.target.files);e.target.value='';showLF()};
 $('lIn').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();e.stopPropagation();lImgs.push(...fs);showLF()}});
+// Números que a IA devolve (133.891 = cento e trinta e três vírgula oitocentos e noventa e um) viram formato brasileiro (133,891).
+const LNUM=new Set(['l_amat','l_aiptu','l_apriv','l_atot','l_venal','l_iptuval']);
+function numBR(k,v){if(!LNUM.has(k))return String(v).trim();if(typeof v==='number')return String(v).replace('.',',');let t=String(v).trim().replace(/\s*m²?$/i,'').replace(/^R\$\s*/,'');
+ if(/^\d+\.\d+$/.test(t)&&!/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace('.',',');return t}
 const LKEYS={l_sol:'nome do solicitante',l_soldoc:'CPF/CNPJ do solicitante',l_fin:'um destes exatamente: '+FINS.map(t=>t[0]).join(' | '),l_tipo:'um destes exatamente: '+TIPOS.map(t=>t[0]).join(' | '),l_end:'endereço completo',l_bairro:'bairro',l_cidade:'cidade/UF',l_mat:'número da matrícula',l_amat:'área do imóvel escrita na matrícula, em m² (número)',l_aiptu:'área construída/privativa que consta no carnê do IPTU ou cadastro, em m² (número)',l_cri:'cartório de registro de imóveis',l_iptu:'inscrição do IPTU ou código INCRA',l_venal:'valor venal do carnê do IPTU (número)',l_iptuval:'valor anual do IPTU ou ITR (número)',l_prop:'proprietário(s)',l_docs:'informações complementares da documentação: averbações, ônus, INCRA, CCIR, NIRF, certificações (lista em texto)',l_apriv:'área privativa ou construída em m² (número)',l_atot:'área total ou do terreno em m² (número; hectares × 10000)',l_dorm:'nº dormitórios',l_suite:'nº suítes',l_banh:'nº banheiros',l_vaga:'nº vagas',l_andar:'andar',l_idade:'idade aparente em anos',l_padrao:'Baixo | Normal | Alto | Luxo',l_cons:CONS.join(' | '),l_ocup:'Desocupado | Ocupado pelo proprietário | Locado | Ocupado por terceiros',l_lazer:'itens de lazer do condomínio',l_desc:'anotações da vistoria em texto corrido técnico',l_regiao:'anotações sobre a região e infraestrutura',l_dvist:'data da vistoria AAAA-MM-DD'};
 $('lSend').onclick=async()=>{const t=$('lIn').value.trim();if(!t&&!lImgs.length)return;if(!sample){toast('Assistente indisponível aqui');return}lCollect();const imgs=lImgs.slice();lBubble((t||'(imagem)')+(imgs.length?`\n[${imgs.length} imagem(ns)]`:''),'u');$('lIn').value='';lImgs=[];showLF();
  const est=Object.fromEntries(Object.keys(LKEYS).map(k=>[k,L[k]||'']));const w=lBubble('Lendo…','a w');$('lSend').disabled=true;
@@ -1687,7 +1691,7 @@ Nova informação do avaliador: ${t||'(veja as imagens)'}
 ${imgs.length?'Há '+imgs.length+' imagem(ns): podem ser matrícula, IPTU, CCIR, planta ou anotações. Extraia os dados.':''}
 Preencha só o que a informação traz; nunca invente. Em textos longos, complete o texto atual em vez de apagá-lo.
 Responda só com JSON: {"resposta":"frase curta em português dizendo o que preencheu e o que falta","campos":{"chave":"valor"}}`,opts);
-  for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=String(v).trim();if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',2500)}
+  for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=numBR(k,v);if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',2500)}
   calc();w.className='msg a';w.textContent=String(r?.resposta||'Preenchido.');lCollect();
   const pede=/complet|prepar|fa[çc]a o laudo|monte|finaliz|pronto|tudo/i.test(t);if((L.l_end||L.l_mat)&&L.l_cidade&&(pede||!L._autoChat)){L._autoChat=true;lBubble('Agora vou completar o resto sozinho: localização, textos do bairro, amostras e revisão. Deixe a tela aberta.','a');lCompletar(true)}}
  catch(e){w.className='msg a';w.textContent={not_granted:'Preciso da sua permissão para usar a IA. Tente de novo e permita.',rate_limited:'Muitos pedidos seguidos. Espere um pouco.',invalid_json:'Não entendi bem. Pode reescrever?'}[e.code]||'Algo deu errado. Tente de novo.'}
@@ -1719,12 +1723,12 @@ ${Object.entries(LKEYS).map(([k,v])=>k+': '+v).join('\n')}
 Estado atual: ${JSON.stringify(est)}
 Texto extraído dos documentos:${li===0?(textos||' (nenhum; veja as imagens)'):' (já lido antes)'}
 ${lote.length?'Seguem '+lote.length+' imagem(ns) de páginas do documento (parte '+(li+1)+' de '+lotes.length+'). Preencha só o que aparecer nelas.':''}
-Regras: extraia somente o que estiver escrito nos documentos, nunca invente. Na matrícula, use o proprietário ATUAL (último registro de transmissão) e liste em l_docs as averbações, ônus, hipotecas, penhoras e indisponibilidades que ainda constem. Áreas: privativa/construída em l_apriv e total/terreno em l_atot. Valor venal e IPTU anual vêm do carnê.
+Regras: extraia somente o que estiver escrito nos documentos, nunca invente. Na matrícula, use o proprietário ATUAL (último registro de transmissão) e liste em l_docs as averbações, ônus, hipotecas, penhoras e indisponibilidades que ainda constem. Áreas: privativa/construída em l_apriv e total/terreno em l_atot; preencha também l_amat com a área que a matrícula traz (normalmente a privativa no apartamento). Números com vírgula decimal, como no documento (ex.: 133,891). Valor venal e IPTU anual vêm do carnê.
 Responda só com JSON: {"resposta":"frase curta em português dizendo o que preencheu, de qual documento, e o que ainda falta","campos":{"chave":"valor"}}`,opts)}catch(e){ultErro=e;if(e.code==='not_granted')throw e;await new Promise(ok=>setTimeout(ok,1500))}}
   if(!r){falhas++;continue}if(r.resposta)resp.push(r.resposta);for(const [k,v] of Object.entries(r.campos||{})){if(v==null||v==='')continue;if(k==='l_docs'&&campos[k])campos[k]+='\n'+v;else campos[k]=v}}
   if(falhas===lotes.length)throw ultErro||new Error('sem resposta');
   const r={resposta:resp[resp.length-1]||'',campos};
-  let n=0;for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=String(v).trim();if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;n++;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',4000)}
+  let n=0;for(const [k,v] of Object.entries(r?.campos||{})){if(!(k in LKEYS)||v==null||v==='')continue;const el=$(k);const val=numBR(k,v);if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))continue;if(k==='l_dvist'&&!/^\d{4}-\d{2}-\d{2}$/.test(val))continue;el.value=val;n++;el.style.outline='2px solid #1f7a4a';setTimeout(()=>el.style.outline='',4000)}
   calc();w.className='msg a';w.textContent=(r?.resposta||'Pronto.')+` (${n} campo(s) preenchido(s)`+(falhas?`; ${falhas} parte(s) não foram lidas, toque de novo para tentar`:'')+`. Confira com os documentos.)`}
  catch(e){w.className='msg a';w.textContent=({not_granted:'Preciso da sua permissão para usar a IA.',rate_limited:'Muitos pedidos seguidos. Espere um minuto e tente de novo.',image_rejected:'A IA recusou uma das imagens. Tente enviar fotos das páginas em vez do PDF.'}[e?.code]||'Não consegui ler os documentos agora. Tente de novo.')+(e?.code||e?.message?` (detalhe: ${e.code||''} ${String(e.message||'').slice(0,120)})`:'')}finally{b.disabled=false}};
 
