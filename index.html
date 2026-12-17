@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797544248"></script>
+<script src="sistema.js?v=1797544820"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1813,24 +1813,59 @@ async function lGeo(silencioso){if(!sample){if(!silencioso)toast('IA indisponív
 
 // ===== mapa automático (só no site próprio; dentro do Claude imagens externas são bloqueadas)
 const SITE=!!window.__sb;
-async function geoOSM(){const q=[L.l_end,L.l_bairro,L.l_cidade,'Brasil'].filter(Boolean).join(', ');const tenta=async qq=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q='+encodeURIComponent(qq),{headers:{'Accept-Language':'pt-BR'}});const j=await r.json();return j&&j[0]?j[0]:null};
+// ===== mapa, coordenadas e fotos dos anúncios sem custo: servidor "midia" (OpenStreetMap e página do anúncio), sem IA.
+// No Claude passa pelo conector Supabase da conta; no site próprio, direto pelo login.
+let MCP=null;const SBP='onjhvdoabpbflkvjlxsg';
+const midiaOk=()=>!!(window.__sb||MCP);
+function sqlLit(s){const t='$m'+Math.random().toString(36).slice(2,8)+'$';return t+String(s).split(t).join('')+t}
+async function sqlQ(q){const r=await MCP.callTool('Supabase','execute_sql',{project_id:SBP,query:q},{cache:false});let t=(r.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('\n');
+ if(!t&&typeof r.payload==='string')t=r.payload;try{const o=JSON.parse(t);if(o&&typeof o.result==='string')t=o.result;else if(Array.isArray(o))return o}catch(e){}
+ const m=t.match(/<untrusted-data-[^>]*>\s*([\s\S]*?)\s*<\/untrusted-data-/);return JSON.parse(m?m[1]:t)}
+async function midia(tipo,entrada,maxMs=60000){
+ const sb=window.__sb;let id;
+ if(sb){const {data,error}=await sb.rpc('pedir_midia',{p_tipo:tipo,p_entrada:entrada});if(error)throw new Error(error.message);id=data}
+ else if(MCP){const rows=await sqlQ(`select public.pedir_midia(${sqlLit(tipo)},${sqlLit(JSON.stringify(entrada))}::jsonb) as id`);id=rows&&rows[0]&&rows[0].id}
+ else throw Object.assign(new Error('sem acesso ao servidor'),{code:'sem_midia'});
+ if(!/^[0-9a-f-]{36}$/i.test(String(id||'')))throw new Error('pedido não aceito');
+ const t0=Date.now();let st=null;
+ while(Date.now()-t0<maxMs){await new Promise(r=>setTimeout(r,2500));
+  if(sb){const {data}=await sb.from('midia_jobs').select('status,erro,resultado').eq('id',id).maybeSingle();st=data}
+  else{const rows=await sqlQ(`select status,erro,length(resultado::text) as n from public.midia_jobs where id='${id}'`);st=rows&&rows[0]}
+  if(st&&(st.status==='pronto'||st.status==='erro'))break}
+ if(!st||st.status!=='pronto')throw new Error(st&&st.erro||'o servidor demorou demais');
+ if(sb)return st.resultado;
+ let txt='';for(let o=1;o<=st.n;o+=250000){const rows=await sqlQ(`select substr(resultado::text,${o},250000) as s from public.midia_jobs where id='${id}'`);txt+=rows[0].s}
+ return JSON.parse(txt)}
+function b64Blob(d,t){const bin=atob(d);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:t})}
+async function jpegMenor(blob,lado=1400){try{const bm=await createImageBitmap(blob);const k=Math.min(1,lado/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',0.85))}catch(e){return blob}}
+// Foto de cada amostra sem foto/print: pega a foto principal da página do anúncio.
+let amFotosOn=false;
+async function amFotosAuto(){if(amFotosOn||!midiaOk())return 0;amFotosOn=true;let n=0;
+ try{for(const a of (L.amostras||[])){if(a.foto||a.print||a._fotoTentou||!/^https:\/\//i.test(a.fonte||''))continue;a._fotoTentou=Date.now();
+  try{const r=await midia('foto',{url:a.fonte},45000);const b=await jpegMenor(b64Blob(r.data,r.tipo||'image/jpeg'));a.foto=await upImgL(new File([b],'amostra.jpg',{type:'image/jpeg'}));a.fotoAuto=true;n++;renderAm()}
+  catch(e){a.fotoErro=String(e.message||e).slice(0,120)}}}
+ finally{amFotosOn=false}return n}
+async function geoOSM(){const q=[L.l_end,L.l_bairro,L.l_cidade,'Brasil'].filter(Boolean).join(', ');
+ if(!SITE){if(!midiaOk())return false;const q2=L.l_end?[String(L.l_end).replace(/,?\s*\d+.*$/,''),L.l_cidade,'Brasil'].filter(Boolean).join(', '):'';const r=await midia('geo',{q,q2});if(!r||!r.achou)return false;
+  $('l_lat').value=Number(r.lat).toFixed(6).replace('.',',');$('l_lon').value=Number(r.lon).toFixed(6).replace('.',',');L.l_geoF='OpenStreetMap'+(r.prec==='rua'?' (ponto aproximado: rua)':'');lCollect();return true}const tenta=async qq=>{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=br&q='+encodeURIComponent(qq),{headers:{'Accept-Language':'pt-BR'}});const j=await r.json();return j&&j[0]?j[0]:null};
  let h=await tenta(q),prec='imóvel';if(!h&&L.l_end){h=await tenta([String(L.l_end).replace(/,?\s*\d+.*$/,''),L.l_cidade,'Brasil'].filter(Boolean).join(', '));prec='rua'}if(!h)return false;
  $('l_lat').value=Number(h.lat).toFixed(6).replace('.',',');$('l_lon').value=Number(h.lon).toFixed(6).replace('.',',');L.l_geoF='OpenStreetMap'+(prec!=='imóvel'?' (ponto aproximado: rua)':'');lCollect();return true}
-async function mapaAuto(){if(!SITE||!geoOk())return false;const la=num(L.l_lat),lo=num(L.l_lon),z=17,T=256,n=2**z;
+async function mapaAuto(){if((!SITE&&!midiaOk())||!geoOk())return false;const la=num(L.l_lat),lo=num(L.l_lon),z=17,T=256,n=2**z;
  const px=(lo+180)/360*n*T,py=(1-Math.log(Math.tan(la*Math.PI/180)+1/Math.cos(la*Math.PI/180))/Math.PI)/2*n*T;const W2=1200,H2=720,x0=px-W2/2,y0=py-H2/2;
  const c=document.createElement('canvas');c.width=W2;c.height=H2;const g=c.getContext('2d');g.fillStyle='#eef0f2';g.fillRect(0,0,W2,H2);
- const jobs=[];for(let tx=Math.floor(x0/T);tx<=Math.floor((x0+W2)/T);tx++)for(let ty=Math.floor(y0/T);ty<=Math.floor((y0+H2)/T);ty++)jobs.push(new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,tx*T-x0,ty*T-y0);ok()};im.onerror=()=>ok();im.src=`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`}));
- await Promise.all(jobs);const cx=W2/2,cy=H2/2;g.fillStyle='#c1272d';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(cx,cy-30,22,Math.PI,0);g.lineTo(cx,cy);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(cx,cy-30,8,0,2*Math.PI);g.fill();
+ const TL=[];for(let tx=Math.floor(x0/T);tx<=Math.floor((x0+W2)/T);tx++)for(let ty=Math.floor(y0/T);ty<=Math.floor((y0+H2)/T);ty++)TL.push([tx,ty]);
+ if(SITE){await Promise.all(TL.map(([tx,ty])=>new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{g.drawImage(im,tx*T-x0,ty*T-y0);ok()};im.onerror=()=>ok();im.src=`https://tile.openstreetmap.org/${z}/${tx}/${ty}.png`})))}
+ else{const r=await midia('mapa',{z,tiles:TL});if(!r||!(r.tiles||[]).length)return false;for(const t of r.tiles){try{const bm=await createImageBitmap(b64Blob(t.png,'image/png'));g.drawImage(bm,t.tx*T-x0,t.ty*T-y0)}catch(e){}}}const cx=W2/2,cy=H2/2;g.fillStyle='#c1272d';g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(cx,cy-30,22,Math.PI,0);g.lineTo(cx,cy);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(cx,cy-30,8,0,2*Math.PI);g.fill();
  g.fillStyle='rgba(255,255,255,.85)';g.fillRect(W2-300,H2-26,300,26);g.fillStyle='#333';g.font='16px sans-serif';g.textAlign='right';g.fillText('© colaboradores do OpenStreetMap',W2-8,H2-8);
  const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',0.85));if(!b)return false;L.mapa=await upImgL(new File([b],'mapa.jpg',{type:'image/jpeg'}));L.mapaAuto=true;renderMapa();return true}
-async function mapaGeoSite(){if(!SITE)return;try{lCollect();if(!geoOk()&&L.l_end)await geoOSM();if((!L.mapa||L.mapaAuto)&&geoOk())await mapaAuto()}catch(e){console.warn('mapa',e)}}
+async function mapaGeoSite(){if(!SITE&&!midiaOk())return;try{lCollect();if(!geoOk()&&L.l_end)await geoOSM();if((!L.mapa||L.mapaAuto)&&geoOk())await mapaAuto()}catch(e){console.warn('mapa',e)}}
 
 // ===== completar tudo + revisão do laudo
 let lTudoOn=false;
 async function lCompletar(origem){if(lTudoOn||!sample)return;lTudoOn=true;const b=$('lTudo');if(b){b.disabled=true;b.textContent='Completando…'}
  try{lCollect();if(typeof mapaGeoSite==='function')await mapaGeoSite();if(!geoOk()&&L.l_end)try{await lGeo(true)}catch(e){}if(typeof mapaGeoSite==='function')await mapaGeoSite();
   if(LSECS.some(([k])=>!String(L.txt[k]||'').trim())||(L.amostras||[]).length<amMin())await lEscrever();
-  try{await lCompletaAm()}catch(e){}lCollect();calc();await lRevisar(true);
+  try{await lCompletaAm()}catch(e){}try{await amFotosAuto()}catch(e){}lCollect();calc();await lRevisar(true);
   const AV=amAvalia();const ok=L.amostras.filter((a,i)=>!AV[i].mot.length).length;
   lBubble(`Laudo completado${origem?' a partir do chat':''}. Amostras aceitas: ${ok} de ${amMin()}. Veja a revisão logo acima do botão do PDF.`,'a');try{if(L.l_sol)await lSave()}catch(e){}}
  catch(e){lBubble('Parei no meio ('+(e?.code||e?.message||'erro')+'). Toque em "Completar tudo e revisar" para continuar.','a')}
@@ -1997,7 +2032,7 @@ async function buildLaudoPDF(){
 async function lCompletaAm(){if(!sample||!$('amWeb')||$('amWeb').disabled)return;const AV=amAvalia();const ok=L.amostras.filter((a,i)=>!AV[i].mot.length).length;if(ok>=amMin())return;
  if(L.amostras.some(a=>!a.verif&&a.fonte&&!a.verifMsg))await $('amVer').onclick();const AV2=amAvalia();if(L.amostras.filter((a,i)=>!AV2[i].mot.length).length<amMin()&&(!L._amBusca||Date.now()-L._amBusca>10*60000)){L._amBusca=Date.now();await $('amWeb').onclick()}}
 $('lPdf').onclick=async()=>{const b=$('lPdf');lCollect();if(sample&&LSECS.some(([k])=>!String(L.txt[k]||'').trim())){b.disabled=true;b.textContent='Escrevendo textos…';try{await lEscrever()}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}lCollect()}
- if(sample){b.disabled=true;b.textContent='Completando amostras…';try{if(SITE)await mapaGeoSite();if(!geoOk()&&L.l_end)await lGeo(true);if(SITE)await mapaGeoSite();await lCompletaAm()}catch(e){}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}lCollect()}
+ if(sample){b.disabled=true;b.textContent='Completando amostras…';try{await mapaGeoSite();if(!geoOk()&&L.l_end)await lGeo(true);await mapaGeoSite();await lCompletaAm()}catch(e){}try{b.textContent='Buscando fotos das amostras…';await amFotosAuto()}catch(e){}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}lCollect()}
  try{await lRevisar(true)}catch(e){}
  const FAL=lFaltando();lMostraFalta(FAL,true);if(FAL.length){toast('Faltam '+FAL.length+' item(ns). Veja a lista e escolha se quer gerar assim mesmo.');return}await lGerarPDF()};
 async function lGerarPDF(){const b=$('lPdf');b.disabled=true;b.textContent='Gerando…';try{await lSave(true);const doc=await buildLaudoPDF();const blob=doc.output('blob');const fn='PTAM '+(L.numero||'').replace('/','-')+' - '+L.l_sol.replace(/[\\/:*?"<>|]/g,'')+'.pdf';
@@ -2259,7 +2294,7 @@ fBlank();lLoad(lBlank());load(blank());show(location.hash.slice(1));fillCfg();
  for(let i=0;i<20&&!window.claude;i++)await new Promise(r=>setTimeout(r,500));
  if(!window.claude){$('warn').style.display='block';$('lista').innerHTML='<p class="note">Armazenamento indisponível.</p>';return}
  const tmo=setTimeout(()=>{if(!db)$('warn').style.display='block'},12000);
- [db,assets,downloads,sample]=await Promise.all([claude.use('db'),claude.use('assets'),claude.use('downloads'),claude.use('sample')]);if(!sample)$('chatCard').hidden=true;clearTimeout(tmo);
+ [db,assets,downloads,sample]=await Promise.all([claude.use('db'),claude.use('assets'),claude.use('downloads'),claude.use('sample')]);if(!window.__sb)Promise.resolve(claude.use('mcp')).then(m=>{MCP=m}).catch(()=>{});if(!sample)$('chatCard').hidden=true;clearTimeout(tmo);
  if(!db){$('warn').style.display='block';$('lista').innerHTML='<p class="note">Armazenamento indisponível.</p>';return}$('warn').style.display='none';
  try{const s=await db.doc('config/empresa').get();if(s.exists){const d={...s.data()};if(!('favorecido' in d)){delete d.banco;delete d.agencia;delete d.conta;delete d.pix;delete d.cidade}cfg={...cfg,...d};if(!d.prazo10){cfg.dias='10';cfg.prazo10=true;try{db.doc('config/empresa').set({...cfg})}catch(e){}}fillCfg();if(!cur.id&&!$('c_nome').value)load(blank())}}catch(e){}
  try{const s=await db.collection('financas').get();fins=s.docs.map(d=>({...d.data()}));renderFin()}catch(e){}
