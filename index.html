@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797550444"></script>
+<script src="sistema.js?v=1797550762"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -514,7 +514,7 @@ button.p:hover{background:#a91f25}
 
  <div class="card"><h2>3. Características e vistoria</h2><div class="grid">
   <div><label for="l_apriv">Área privativa / construída (m²)</label><input id="l_apriv" inputmode="decimal"></div><div><label for="l_amat">Área na matrícula (m²)</label><input id="l_amat" inputmode="decimal"></div><div><label for="l_aiptu">Área no IPTU / cadastro (m²)</label><input id="l_aiptu" inputmode="decimal"></div>
-  <div><label for="l_atot">Área total / terreno (m²)</label><input id="l_atot" inputmode="decimal"></div>
+  <div><label for="l_atot">Área total / terreno (m²)</label><input id="l_atot" inputmode="decimal"></div><div class="full note" id="lAreaUso"></div>
   <div><label for="l_dorm">Dormitórios</label><input id="l_dorm" inputmode="numeric"></div>
   <div><label for="l_suite">Suítes</label><input id="l_suite" inputmode="numeric"></div>
   <div><label for="l_banh">Banheiros</label><input id="l_banh" inputmode="numeric"></div>
@@ -1611,10 +1611,32 @@ const TT={1:3.078,2:1.886,3:1.638,4:1.533,5:1.476,6:1.440,7:1.415,8:1.397,9:1.38
 const tStud=df=>{const ks=Object.keys(TT).map(Number);if(df>30)return 1.282;return TT[ks.filter(x=>x<=df).pop()]||3.078};
 const f2=n=>(+n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 let CL=null;
+// ===== área usada no cálculo (NBR 14653-2: apartamento/sala = privativa; casa = construída; terreno = terreno)
+function areaCalc(){const t=L.l_tipo||'',ap=num(L.l_apriv),at=num(L.l_atot);
+ if(t==='Terreno'||t==='Imóvel rural')return at?{A:at,q:'área do terreno'}:{A:ap,q:ap?'área informada (falta a do terreno)':'sem área'};
+ if(ap)return{A:ap,q:(t==='Casa'||t==='Galpão'||t==='Prédio')?'área construída':'área privativa'};
+ if(t==='Apartamento'||t==='Sala comercial'||t==='Loja')return{A:0,q:'falta a área privativa (a área total não serve para este tipo)'};
+ return at?{A:at,q:'área total (falta a construída)'}:{A:0,q:'sem área'}}
+const AREAK=[['l_apriv','privativa/construída'],['l_amat','da matrícula'],['l_aiptu','do IPTU'],['l_atot','total/terreno']];
+function areaProbs(){const P=[];const t=L.l_tipo||'',ap=num(L.l_apriv),at=num(L.l_atot),am=num(L.l_amat);const rural=t==='Imóvel rural';
+ AREAK.forEach(([k,n])=>{const v=String(L[k]||'').trim();if(!rural&&/^\d{1,3}(\.\d{3})+$/.test(v))P.push('A área '+n+' está escrita "'+v+'", que o Sistema lê como '+f2(num(v))+' m². Se for decimal, troque o ponto por vírgula ('+v.replace('.',',')+').')});
+ const AC=areaCalc();if(!AC.A)P.push('Não há área para o cálculo: '+AC.q+'.');
+ const res=t==='Apartamento'||t==='Sala comercial'||t==='Loja';
+ if(res&&ap&&(ap<10||ap>1500))P.push('Área privativa de '+f2(ap)+' m² fora do comum para '+t.toLowerCase()+'. Confira o número.');
+ if(t==='Casa'&&ap&&(ap<15||ap>5000))P.push('Área construída de '+f2(ap)+' m² fora do comum para casa. Confira o número.');
+ if(res&&ap&&at&&at>ap*4)P.push('A área total ('+f2(at)+' m²) é mais de 4 vezes a privativa ('+f2(ap)+' m²). Confira se não houve erro de digitação ou de ponto/vírgula.');
+ if(res&&ap&&at&&at<ap)P.push('A área total ('+f2(at)+' m²) está menor que a privativa ('+f2(ap)+' m²).');
+ if(am&&AC.A&&Math.abs(am-AC.A)/AC.A>0.05&&(!at||Math.abs(am-at)/at>0.05)&&(!ap||Math.abs(am-ap)/ap>0.05))P.push('A área da matrícula ('+f2(am)+' m²) não bate com a área usada no cálculo ('+f2(AC.A)+' m²) nem com a total.');
+ return P}
+function areaMostra(){const e=$('lAreaUso');if(!e)return;const AC=areaCalc(),P=areaProbs();
+ e.innerHTML='<b>Área usada no cálculo e na comparação com as amostras: '+(AC.A?f2(AC.A)+' m²':'nenhuma')+'</b> ('+esc(AC.q)+')'+(P.length?'<ul style="margin:6px 0 0;color:#b3261e">'+P.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'');
+ e.style.color=P.length?'#b3261e':'';e.style.borderLeft='4px solid '+(P.length?'#b3261e':'#2e7d32');e.style.paddingLeft='8px';
+ AREAK.forEach(([k])=>{const i=$(k);if(i)i.style.borderColor=/^\d{1,3}(\.\d{3})+$/.test(String(L[k]||'').trim())&&L.l_tipo!=='Imóvel rural'?'#b3261e':''})}
+
 
 // ===== critérios de aceitação das amostras
 const normTx=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-function amAvalia(){lCollect();const A=num(L.l_apriv)||num(L.l_atot);const cA=(num(L.l_cArea)||30)/100,cD=parseInt(L.l_cDorm),cP=parseInt(L.l_cPad)||0,cM=parseInt(L.l_cMeses)||6,cO=(num(L.l_cOut)||30)/100;
+function amAvalia(){lCollect();const A=areaCalc().A;const cA=(num(L.l_cArea)||30)/100,cD=parseInt(L.l_cDorm),cP=parseInt(L.l_cPad)||0,cM=parseInt(L.l_cMeses)||6,cO=(num(L.l_cOut)||30)/100;
  const cid=normTx(String(L.l_cidade||'').split('/')[0]).trim();const bairros=[L.l_bairro,...String(L.l_cBairros||'').split(',')].map(b=>normTx(b).trim()).filter(Boolean);
  const pi=PAD.indexOf(L.l_padrao),dIA=parseInt(L.l_dorm);const hoje=new Date();const vistos=new Set();
  const res=L.amostras.map(a=>{const mot=[];const ar=num(a.area),pr=num(a.preco);const end=normTx(a.end);
@@ -1643,7 +1665,7 @@ const VU_TIPO=t=>/apart|sala|flat|kitnet/i.test(t||'')?60:/galp|barrac/i.test(t|
 function rhK(idade,vu,cons){const x=Math.min(Math.max(num(idade)||0,0),vu);const r=0.5*(x/vu+(x/vu)**2);const c=HEID[cons]??0.0252;return{ross:r,c,K:r+(1-r)*c}}
 function rhDep(idade,vu,cons,R){const k=rhK(idade,vu,cons).K;return R+(1-R)*(1-k)}
 function rhPar(){const vu=num(L.l_vu)||VU_TIPO(L.l_tipo);const R=(num(L.l_vres)||20)/100;const b=(num(L.l_benf)||70)/100;return{vu,R,b}}
-function calc(){lCollect();const AV=amAvalia();amPintaSituacao(AV);$('w_fo').hidden=L.l_metodo!=='fatores';$('w_rh').hidden=L.l_metodo!=='fatores';const rhOn=L.l_metodo==='fatores'&&L.l_rh==='sim';$('w_rh2').hidden=!rhOn;const RH=rhOn?rhPar():null;const depAv=RH?rhDep(L.l_idade,RH.vu,L.l_cons,RH.R):1;if(RH){const k=rhK(L.l_idade,RH.vu,L.l_cons);$('rhInfo').textContent=`Imóvel avaliado: idade ${num(L.l_idade)||0} de ${RH.vu} anos, estado “${L.l_cons||'Regular'}”. Coeficiente K = ${f2(k.K*100)}% → a construção vale ${f2(depAv*100)}% de uma nova.${num(L.l_idade)?'':' Preencha a idade aparente do imóvel.'}`}const A=num(L.l_apriv)||num(L.l_atot);const fat=L.l_metodo==='fatores';const fo=num(L.l_foferta)||0.9;const ca=CONSK[L.l_cons]||1,pa=PADK[L.l_padrao]||1;
+function calc(){lCollect();const AV=amAvalia();amPintaSituacao(AV);$('w_fo').hidden=L.l_metodo!=='fatores';$('w_rh').hidden=L.l_metodo!=='fatores';const rhOn=L.l_metodo==='fatores'&&L.l_rh==='sim';$('w_rh2').hidden=!rhOn;const RH=rhOn?rhPar():null;const depAv=RH?rhDep(L.l_idade,RH.vu,L.l_cons,RH.R):1;if(RH){const k=rhK(L.l_idade,RH.vu,L.l_cons);$('rhInfo').textContent=`Imóvel avaliado: idade ${num(L.l_idade)||0} de ${RH.vu} anos, estado “${L.l_cons||'Regular'}”. Coeficiente K = ${f2(k.K*100)}% → a construção vale ${f2(depAv*100)}% de uma nova.${num(L.l_idade)?'':' Preencha a idade aparente do imóvel.'}`}const A=areaCalc().A;areaMostra();const fat=L.l_metodo==='fatores';const fo=num(L.l_foferta)||0.9;const ca=CONSK[L.l_cons]||1,pa=PADK[L.l_padrao]||1;
  const rows=L.amostras.map((a,i)=>{const ar=num(a.area),pr=num(a.preco);if(!ar||!pr||!A||AV[i].mot.length)return null;const u=pr/ar;let Fo=1,Fa=1,Fc=1,Fp=1,Fl=1;if(fat){Fo=a.oferta==='0'?1:fo;const d=Math.abs(ar-A)/A;Fa=Math.pow(ar/A,d<=0.3?0.25:0.125);Fc=RH?1+RH.b*(depAv/rhDep(a.idade||L.l_idade,RH.vu,a.cons,RH.R)-1):ca/(CONSK[a.cons]||1);Fp=pa/(PADK[a.pad]||1);Fl=num(a.loc)||1}return{i:i+1,end:a.end,fonte:a.fonte,ar,pr,u,Fo,Fa,Fc,Fp,Fl,h:u*Fo*Fa*Fc*Fp*Fl,ok:true}}).filter(Boolean);rows.forEach((r,k)=>{r.orig=r.i;r.i=k+1});
  if(!A||rows.length<3){CL=null;$('calc').innerHTML='<p class="note">Preencha a área do imóvel e tenha pelo menos 3 amostras aceitas pelos critérios.</p>';return}
  const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;let v=rows;
@@ -1751,7 +1773,7 @@ $('amWeb').onclick=async()=>{if(!sample){toast('IA indisponível aqui');return}l
  if(!L.l_bairro&&!L.l_cidade){toast('Preencha bairro e cidade');return}
  const b=$('amWeb');b.disabled=true;$('amMsg').textContent='Buscando anúncios semelhantes… pode levar até 2 minutos.';
  const PORT=['ZAP Imóveis, Viva Real e Imovelweb','QuintoAndar, Loft, OLX, Chaves na Mão, SPimovel e sites de imobiliárias da região','qualquer portal ou imobiliária'];
- const busca=async(etapa)=>{const largo=etapa>=2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=(num(L.l_apriv)||num(L.l_atot)),fx=largo?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
+ const busca=async(etapa)=>{const largo=etapa>=2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=areaCalc().A,fx=largo?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
   const res=await sample(`${KB}\nPesquise na internet anúncios ATUAIS de venda de imóveis semelhantes a este, para uso como referências (amostras) em avaliação pelo método comparativo direto:
 Tipo: ${L.l_tipo}; bairro/região: ${L.l_bairro}; cidade: ${L.l_cidade}; área: ${ar} m²; dormitórios: ${L.l_dorm||'?'}; vagas: ${L.l_vaga||'?'}; padrão: ${L.l_padrao}.
 Nesta busca, procure principalmente em: ${PORT[etapa]}. Faça várias buscas curtas, por exemplo "${L.l_tipo} à venda ${L.l_bairro} ${L.l_cidade} ${ar} m²" e "${L.l_tipo} ${L.l_dorm||''} quartos ${L.l_bairro}". O título e o resumo da página do anúncio costumam trazer área e preço (ex.: "65 m² por R$ 727.000,00"): pode usar esses números, copiados exatamente.${ja.length?' Já tenho estes anúncios, não repita: '+ja.join(' , '):''}
@@ -1877,8 +1899,7 @@ async function lCompletar(origem){if(lTudoOn||!sample)return;lTudoOn=true;const 
 $('lTudo').onclick=()=>lCompletar(false);
 function lChecagens(){lCollect();calc();const P=[];const add=(g,c,t)=>P.push({gravidade:g,campo:c,texto:t});
  const ap=num(L.l_apriv),at=num(L.l_atot),am=num(L.l_amat),ai=num(L.l_aiptu);
- if(ap&&at&&L.l_tipo==='Apartamento'&&at<ap)add('alta','Áreas','A área total ('+f2(at)+' m²) está menor que a privativa ('+f2(ap)+' m²). Em apartamento a total costuma ser maior.');
- if(am&&ap&&Math.min(Math.abs(am-ap)/ap,at?Math.abs(am-at)/at:9)>0.05)add('média','Áreas','A área da matrícula ('+f2(am)+' m²) não bate com a privativa ('+f2(ap)+' m²) nem com a total.');
+ areaProbs().forEach(t=>add('alta','Área do imóvel',t));
  if(ai&&ap&&Math.abs(ai-ap)/ap>0.05&&(!at||Math.abs(ai-at)/at>0.05))add('média','Áreas','A área do IPTU ('+f2(ai)+' m²) difere mais de 5% das áreas do laudo.');
  if(L.l_dref&&L.l_dref>today())add('média','Data de referência','A data de referência está no futuro.');
  if(L.l_dvist&&L.l_dref&&L.l_dvist>L.l_dref)add('baixa','Datas','A vistoria está depois da data de referência do valor.');
@@ -1928,7 +1949,7 @@ function lFaltando(){lCollect();const F=[];const req=(k,n)=>{if(!String(L[k]||''
  req('l_sol','1. Solicitante');req('l_soldoc','1. CPF/CNPJ do solicitante');req('l_fin','1. Finalidade');req('l_obj','1. Objetivo');req('l_dvist','1. Data da vistoria');req('l_dref','1. Data de referência');req('l_tipo','1. Categoria do imóvel');req('l_cons','1. Estado de conservação');
  req('l_mat','3. Matrícula');req('l_cri','3. Cartório (CRI)');
  req('l_end','Endereço');req('l_bairro','Bairro');req('l_cidade','Cidade');
- req('l_apriv','4. Área privativa/construída');req('l_amat','4. Área na matrícula');req('l_padrao','4. Padrão construtivo');req('l_ocup','4. Ocupação');
+ req('l_apriv','4. Área privativa/construída');areaProbs().forEach(t=>F.push(['l_apriv','4. ÁREA: '+t]));req('l_amat','4. Área na matrícula');req('l_padrao','4. Padrão construtivo');req('l_ocup','4. Ocupação');
  if(!String(L.txt.vistoria_t||L.l_desc||'').trim())F.push(['vistoria_t','4. Texto da vistoria e descrição']);
  if(!String(L.txt.logradouro_t||'').trim())F.push(['logradouro_t','5. Texto do logradouro e circunvizinhança']);
  if(!String(L.txt.regiao_t||L.l_regiao||'').trim())F.push(['regiao_t','6. Texto da região']);
