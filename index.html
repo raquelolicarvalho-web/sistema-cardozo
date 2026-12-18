@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797551853"></script>
+<script src="sistema.js?v=1797552563"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1611,6 +1611,7 @@ const TT={1:3.078,2:1.886,3:1.638,4:1.533,5:1.476,6:1.440,7:1.415,8:1.397,9:1.38
 const tStud=df=>{const ks=Object.keys(TT).map(Number);if(df>30)return 1.282;return TT[ks.filter(x=>x<=df).pop()]||3.078};
 const f2=n=>(+n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 let CL=null;
+function bairroP(){return String(L.l_bairro||'').split(/[,;–]| - /)[0].trim()}
 // ===== referências normativas citadas no laudo (cada uma só onde se aplica)
 function normasLaudo(BT){const t=L.l_tipo||'',f=L.l_fin||'',rural=t==='Imóvel rural';const N=[];
  N.push('Este Parecer Técnico de Avaliação Mercadológica (PTAM) é elaborado por Corretor de Imóveis no exercício da atribuição prevista no art. 3º da Lei nº 6.530/1978, regulamentada pelo Decreto nº 81.871/1978, e segue a Resolução COFECI nº 1.066/2007 e o Ato Normativo COFECI nº 001/2011, que tratam do PTAM e do Cadastro Nacional de Avaliadores Imobiliários (CNAI).');
@@ -1625,9 +1626,9 @@ function normasLaudo(BT){const t=L.l_tipo||'',f=L.l_fin||'',rural=t==='Imóvel r
  if(/órgão|licita/i.test(f))N.push('Para órgãos públicos, verificar no edital ou na solicitação se há exigência de responsável técnico com registro específico ou de grau de fundamentação previsto na ABNT NBR 14.653-2.');
  if(BT)N.push('A avaliação dos bens móveis, máquinas, equipamentos e instalações segue a ABNT NBR 14.653-5 (Máquinas, equipamentos, instalações e bens industriais em geral), pelo método comparativo direto de dados de mercado e pelo método da quantificação do custo de reposição, depreciado pelo critério de Ross-Heidecke em função da idade, da vida útil e do estado de conservação de cada bem.');
  return N}
-function amostrasJustif(rows){const AM=rows.map(r=>L.amostras[r.orig-1]||{});const n=AM.length;if(!n)return [];const viz=AM.filter(a=>a.viz).length,amp=AM.filter(a=>a.amp).length,mesmo=n-viz;const P=[];
+function amostrasJustif(rows){const AVj=amAvalia();const AM=rows.map(r=>L.amostras[r.orig-1]||{});const n=AM.length;if(!n)return [];const viz=AM.filter(a=>a.viz).length,amp=rows.filter(r=>(AVj[r.orig-1]||{}).porAmp).length,mesmo=n-viz;const P=[];
  P.push(`Foram utilizadas ${n} referências (dados de mercado) de ofertas reais publicadas em portais e imobiliárias, cada uma com o link do anúncio específico, conferidas na data de consulta indicada, em atendimento à ABNT NBR 14.653-2, que exige dados de mercado identificados, verificáveis e semelhantes ao imóvel avaliando.`);
- P.push(`Priorizaram-se referências do mesmo bairro do imóvel avaliando${L.l_bairro?' ('+L.l_bairro+')':''}: ${mesmo} de ${n} referência(s) pertencem a ele.`+(amp?` Para manter as referências no mesmo bairro, ${amp} delas foram admitidas com critérios ampliados (área até ±50%, um dormitório a mais de diferença e anúncios de até 12 meses), sendo as diferenças tratadas na homogeneização.`:''));
+ P.push(`Priorizaram-se referências do mesmo bairro do imóvel avaliando${bairroP()?' ('+bairroP()+')':''}: ${mesmo} de ${n} referência(s) pertencem a ele.`+(amp?` Para manter as referências no mesmo bairro, ${amp} delas foram admitidas com critérios ampliados (área até ±50%, um dormitório a mais de diferença e anúncios de até 12 meses), ${L.l_metodo==='fatores'?'sendo as diferenças tratadas na homogeneização pelos fatores de área e de oferta':'mantendo-se semelhança de tipologia, padrão construtivo e localização'}.`:''));
  if(viz)P.push(`Na falta de ofertas suficientes no mesmo bairro, ${viz} referência(s) foram obtidas em bairro(s) vizinho(s) de mesma cidade e padrão urbanístico e socioeconômico semelhante, integrantes da mesma região geoeconômica, conforme admite a ABNT NBR 14.653-2.`);
  P.push(`Por se tratar de ofertas, e não de transações concluídas, aplicou-se o fator de oferta (desconto de negociação), prática usual do Método Comparativo Direto.`);
  return P}
@@ -1658,9 +1659,9 @@ function areaMostra(){const e=$('lAreaUso');if(!e)return;const AC=areaCalc(),P=a
 // ===== critérios de aceitação das amostras
 const normTx=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function amAvalia(){lCollect();const A=areaCalc().A;const cA=(num(L.l_cArea)||30)/100,cD=parseInt(L.l_cDorm),cP=parseInt(L.l_cPad)||0,cM=parseInt(L.l_cMeses)||6,cO=(num(L.l_cOut)||30)/100;
- const cid=normTx(String(L.l_cidade||'').split('/')[0]).trim();const bairros=[L.l_bairro,...String(L.l_cBairros||'').split(',')].map(b=>normTx(b).trim()).filter(Boolean);
+ const cid=normTx(String(L.l_cidade||'').split('/')[0]).trim();const bairros=[bairroP(),...String(L.l_cBairros||'').split(',')].map(b=>normTx(b).trim()).filter(Boolean);
  const pi=PAD.indexOf(L.l_padrao),dIA=parseInt(L.l_dorm);const hoje=new Date();const vistos=new Set();
- const res=L.amostras.map(a=>{const mot=[];const ar=num(a.area),pr=num(a.preco);const end=normTx(a.end);
+ const passa=(ampAll)=>{const vistos=new Set();return L.amostras.map(a=>{const mot=[];const ampX=!!a.amp||(ampAll&&!a.viz);const ar=num(a.area),pr=num(a.preco);const end=normTx(a.end);
   if(!ar||!pr)mot.push('sem área ou preço');
   {const fo=String(a.fonte||'').trim().replace(/^https?:\/\//i,'');const m=fo.match(/^([a-z0-9-]+\.)+[a-z]{2,}(\/.*)?$/i);if(!fo)mot.push('sem link da fonte');else if(!m||!m[2]||m[2].length<8)mot.push('link não é de um anúncio específico')}
   if(a.verif&&!a.dcons)a.dcons=today();
@@ -1668,13 +1669,14 @@ function amAvalia(){lCollect();const A=areaCalc().A;const cA=(num(L.l_cArea)||30
   if((a.tipo||L.l_tipo)!==L.l_tipo)mot.push('tipo diferente ('+(a.tipo||'')+')');
   if(bairros.length&&end&&!a.viz&&!bairros.some(b=>end.includes(b)))mot.push('fora da região/bairro');if(a.viz&&cid&&end&&!end.includes(cid))mot.push('outra cidade');
   if(cid&&end&&/,|-/.test(a.end)&&!end.includes(cid)&&!bairros.some(b=>end.includes(b))&&!mot.includes('fora da região/bairro'))mot.push('outra cidade');
-  const cAx=a.amp?Math.max(cA,0.5):cA,cDx=a.amp?cD+1:cD,cMx=a.amp?Math.max(cM,12):cM;
+  const cAx=ampX?Math.max(cA,0.5):cA,cDx=ampX?cD+1:cD,cMx=ampX?Math.max(cM,12):cM;
   if(A&&ar&&Math.abs(ar-A)/A>cAx)mot.push('área '+f2(ar)+' m² fora de ±'+f2(cAx*100)+'%');
   const dA=parseInt(a.dorm);if(!isNaN(cDx)&&!isNaN(dIA)&&!isNaN(dA)&&Math.abs(dA-dIA)>cDx)mot.push(dA+' dorm. (imóvel tem '+dIA+')');
   const pj=PAD.indexOf(a.pad);if(pi>=0&&pj>=0&&Math.abs(pi-pj)>cP)mot.push('padrão '+a.pad);
   if(a.data){const [yy,mm]=a.data.split('-').map(Number);const meses=(hoje.getFullYear()-yy)*12+(hoje.getMonth()+1-mm);if(meses>cMx)mot.push('anúncio com '+meses+' meses');}
   const key=Math.round(ar)+'|'+Math.round(pr);if(ar&&pr){if(vistos.has(key))mot.push('anúncio repetido');vistos.add(key)}
-  return {mot,u:ar&&pr?pr/ar:0}});
+  return {mot,u:ar&&pr?pr/ar:0,ampX}})};
+ let res=passa(false);if(res.filter(r=>!r.mot.length).length<amMin()){const r2=passa(true);r2.forEach((r,i)=>{r.porAmp=!r.mot.length&&(res[i].mot.length>0||!!L.amostras[i].amp)});res=r2}else res.forEach((r,i)=>{r.porAmp=false});
  // saneamento: preço do m² muito fora da média das demais aceitas
  let mudou=true;while(mudou){mudou=false;const ok=res.filter(r=>!r.mot.length);if(ok.length<4)break;const m=ok.reduce((s,r)=>s+r.u,0)/ok.length;let pior=null,dmax=0;for(const r of ok){const d=Math.abs(r.u-m)/m;if(d>cO&&d>dmax){dmax=d;pior=r}}if(pior){pior.mot.push('m² '+(pior.u>m?'acima':'abaixo')+' da média em '+f2(dmax*100)+'%');mudou=true}}
  return res}
@@ -1799,9 +1801,9 @@ $('amWeb').onclick=async()=>{if(!sample){toast('IA indisponível aqui');return}l
  const PORT=['ZAP Imóveis, Viva Real e Imovelweb','QuintoAndar, Loft, OLX, Chaves na Mão, SPimovel e sites de imobiliárias da região','qualquer portal ou imobiliária'];
  const busca=async(etapa)=>{const largo=etapa>=3,amp=etapa===2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=areaCalc().A,fx=amp?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
   const res=await sample(`${KB}\nPesquise na internet anúncios ATUAIS de venda de imóveis semelhantes a este, para uso como referências (amostras) em avaliação pelo método comparativo direto:
-Tipo: ${L.l_tipo}; bairro/região: ${L.l_bairro}; cidade: ${L.l_cidade}; área: ${ar} m²; dormitórios: ${L.l_dorm||'?'}; vagas: ${L.l_vaga||'?'}; padrão: ${L.l_padrao}.
-Nesta busca, procure principalmente em: ${PORT[Math.min(etapa,2)]}. Faça várias buscas curtas, por exemplo "${L.l_tipo} à venda ${L.l_bairro} ${L.l_cidade} ${ar} m²" e "${L.l_tipo} ${L.l_dorm||''} quartos ${L.l_bairro}". O título e o resumo da página do anúncio costumam trazer área e preço (ex.: "65 m² por R$ 727.000,00"): pode usar esses números, copiados exatamente.${ja.length?' Já tenho estes anúncios, não repita: '+ja.join(' , '):''}
-CRITÉRIOS (não traga anúncios fora deles): mesmo tipo (${L.l_tipo}); ${largo?`no bairro ${L.l_bairro||''} ou em bairros vizinhos de padrão parecido, na cidade ${L.l_cidade}`:`mesmo bairro${L.l_cBairros?' ou nos bairros '+L.l_cBairros:''}, na cidade ${L.l_cidade}`}; área entre ${f2(ar*(1-fx/100))} e ${f2(ar*(1+fx/100))} m²; dormitórios ${L.l_dorm?'entre '+Math.max(0,parseInt(L.l_dorm)-((parseInt(L.l_cDorm)||1)+(amp?1:0)))+' e '+(parseInt(L.l_dorm)+(parseInt(L.l_cDorm)||1)+(amp?1:0)):'parecidos'}; padrão construtivo semelhante (${L.l_padrao}); anúncios ativos${largo?'':` publicados nos últimos ${amp?Math.max(12,parseInt(L.l_cMeses)||6):(L.l_cMeses||6)} meses`}; não repita o mesmo imóvel anunciado em portais diferentes.
+Tipo: ${L.l_tipo}; bairro/região: ${bairroP()}; cidade: ${L.l_cidade}; área: ${ar} m²; dormitórios: ${L.l_dorm||'?'}; vagas: ${L.l_vaga||'?'}; padrão: ${L.l_padrao}.
+Nesta busca, procure principalmente em: ${PORT[Math.min(etapa,2)]}. Faça várias buscas curtas, por exemplo "${L.l_tipo} à venda ${bairroP()} ${L.l_cidade} ${ar} m²" e "${L.l_tipo} ${L.l_dorm||''} quartos ${bairroP()}". O título e o resumo da página do anúncio costumam trazer área e preço (ex.: "65 m² por R$ 727.000,00"): pode usar esses números, copiados exatamente.${ja.length?' Já tenho estes anúncios, não repita: '+ja.join(' , '):''}
+CRITÉRIOS (não traga anúncios fora deles): mesmo tipo (${L.l_tipo}); ${largo?`no bairro ${bairroP()||''} ou em bairros vizinhos de padrão parecido, na cidade ${L.l_cidade}`:`mesmo bairro${L.l_cBairros?' ou nos bairros '+L.l_cBairros:''}, na cidade ${L.l_cidade}`}; área entre ${f2(ar*(1-fx/100))} e ${f2(ar*(1+fx/100))} m²; dormitórios ${L.l_dorm?'entre '+Math.max(0,parseInt(L.l_dorm)-((parseInt(L.l_cDorm)||1)+(amp?1:0)))+' e '+(parseInt(L.l_dorm)+(parseInt(L.l_cDorm)||1)+(amp?1:0)):'parecidos'}; padrão construtivo semelhante (${L.l_padrao}); anúncios ativos${largo?'':` publicados nos últimos ${amp?Math.max(12,parseInt(L.l_cMeses)||6):(L.l_cMeses||6)} meses`}; não repita o mesmo imóvel anunciado em portais diferentes.
 REGRA ABSOLUTA: NUNCA invente, estime ou complete anúncios. Só inclua anúncios reais que você encontrou na pesquisa, com a URL completa da página do anúncio específico (não de página de busca ou listagem), e com área e preço exatamente como aparecem no anúncio. Se não encontrar, devolva [].
 Traga até 6 anúncios. Responda SOMENTE com um array JSON (sem texto antes ou depois) de objetos {"end":"rua, bairro e cidade do anúncio","fonte":"URL do anúncio","tipo":"tipo do imóvel","area":número em m²,"dorm":número de dormitórios,"preco":número,"data":"AAAA-MM da publicação ou atualização do anúncio","anunc":"nome da imobiliária ou corretor anunciante","cod":"código do anúncio no portal, se constar","anTel":"CRECI e/ou telefone do anunciante, se constar","det":"resumo do anúncio: dormitórios, suítes, vagas, condomínio, IPTU, diferenciais","cons":"um de: ${CONS.join(' | ')}","pad":"Baixo | Normal | Alto | Luxo"}. Só inclua anúncios com área e preço informados.`,{cache:false,webSearch:true,modelTier:'default'});
   return amJSON(res&&res.text)};
