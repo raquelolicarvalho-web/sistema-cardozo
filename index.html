@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797557445"></script>
+<script src="sistema.js?v=1797563123"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -309,6 +309,11 @@ button.p:hover{background:#a91f25}
 .agi.feita{opacity:.6}.agi.atr{border-color:var(--red)}
 .posr{border:1.5px dashed #1f7a4a;border-radius:12px;padding:10px;margin:8px 0}
 .posr .row{margin-top:8px}
+
+.lhub .tabs{display:flex;gap:8px;margin:12px 0 10px;flex-wrap:wrap}.lhub .tabs button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-weight:600;cursor:pointer}.lhub .tabs button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.lit{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;background:var(--card)}.lit .tx{flex:1;min-width:0}.lit b{display:block;font-size:15px}.lit .sm{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lit .bar{height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lit .bar i{display:block;height:100%;background:#2e7d32}
+.lit.atual{border:2px solid var(--navy)}.lsteps{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:-4px 0 10px;background:var(--bg);scrollbar-width:none}.lsteps a{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}.lsteps a.ok{border-color:#2e7d32;color:#2e7d32}.lsteps a.ok::before{content:'✓ '}
+.lstat{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}.lstat .pill{padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px}.pill.and{background:#fff3cd;color:#7a5a00}.pill.con{background:#e3f4e6;color:#1e6b2a}
 </style>
 </head>
 <body>
@@ -473,10 +478,14 @@ button.p:hover{background:#a91f25}
   <div class="full"><label for="e_just">Justificativa do valor e do método</label><textarea id="e_just"></textarea></div>
  </div><p class="note" id="eHav"></p>
   <div class="row" style="margin-top:12px"><button class="b" id="eSalvar" type="button">Salvar</button><button class="b p" id="ePdf" type="button">Gerar laudo (PDF)</button></div><p class="note" id="eFalta"></p></div>
+ <div class="card lhub" id="lHub"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Meus laudos</h2><button class="b p" id="lNovo2" type="button">+ Novo laudo</button></div>
+  <div class="tabs" role="tablist"><button type="button" class="on" data-ls="and" role="tab">Em andamento (<span id="lCntA">0</span>)</button><button type="button" data-ls="con" role="tab">Concluídos (<span id="lCntC">0</span>)</button></div>
+  <input id="lBusca" placeholder="Buscar por cliente, endereço ou nº do PTAM" aria-label="Buscar laudo"><div id="lLista"></div></div>
  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0" id="lTitle">Novo laudo (PTAM)</h2><span class="note" id="lNum"></span></div>
-  <div class="row" style="margin-top:10px"><select id="lAbrir" aria-label="Abrir laudo salvo" style="width:auto;flex:1"><option value="">Abrir laudo salvo…</option></select><button class="b" id="lNovo" type="button">Novo em branco</button></div></div>
+  <div class="row" style="display:none"><select id="lAbrir" aria-label="Abrir laudo salvo" style="width:auto;flex:1"><option value="">Abrir laudo salvo…</option></select><button class="b" id="lNovo" type="button">Novo em branco</button></div><div class="lstat"><span class="pill and" id="lStPill">Em andamento</span><span id="lAutoMsg">O laudo é salvo sozinho enquanto você trabalha.</span><button class="b" id="lStBtn" type="button" style="margin-left:auto;min-height:36px">Marcar como concluído</button></div></div>
+ <nav class="lsteps" id="lSteps" aria-label="Etapas do laudo"><a href="#" data-go="lcDoc">Documentos</a><a href="#" data-go="lc1">1 Solicitante</a><a href="#" data-go="lc2">2 Imóvel</a><a href="#" data-go="lc3">3 Características</a><a href="#" data-go="lc4">4 Amostras</a><a href="#" data-go="lc5">5 Cálculo</a><a href="#" data-go="lc6">6 Textos</a><a href="#" data-go="lcPdf">Revisão e PDF</a></nav>
 
- <div class="card chat"><h2>Assistente do laudo</h2><p class="note" style="margin:-6px 0 0">Cole suas anotações da vistoria, os dados da matrícula ou do IPTU, ou anexe fotos desses documentos. A IA preenche os campos abaixo.</p>
+ <div class="card chat" id="lcDoc"><h2>Assistente do laudo</h2><p class="note" style="margin:-6px 0 0">Cole suas anotações da vistoria, os dados da matrícula ou do IPTU, ou anexe fotos desses documentos. A IA preenche os campos abaixo.</p>
   <div class="log" id="lLog" aria-live="polite"></div>
   <textarea id="lIn" placeholder="Ex.: Apto 82, 8º andar, 2 dorms (1 suíte), 1 vaga, 68 m² privativos, prédio de 1995, bom estado, reformado em 2020. Matrícula 45.678 do 1º CRI de Guarujá…"></textarea>
   <div class="chips" id="lFiles"></div>
@@ -489,7 +498,7 @@ button.p:hover{background:#a91f25}
  </div>
 
  <details class="card"><summary><b>Base técnica do sistema</b> <span class="note">(o que a IA segue ao preencher, pesquisar e redigir)</span></summary><div id="kbTxt" class="note" style="white-space:pre-wrap;margin-top:10px"></div></details>
- <div class="card"><h2>1. Solicitante e finalidade</h2><div class="grid">
+ <div class="card" id="lc1"><h2>1. Solicitante e finalidade</h2><div class="grid">
   <div><label for="l_sol">Solicitante</label><input id="l_sol"></div>
   <div><label for="l_soldoc">CPF / CNPJ do solicitante</label><input id="l_soldoc"></div>
   <div><label for="l_fin">Finalidade</label><select id="l_fin"></select></div>
@@ -498,7 +507,7 @@ button.p:hover{background:#a91f25}
   <div><label for="l_dref">Data de referência do valor</label><input id="l_dref" type="date"></div>
  </div></div>
 
- <div class="card"><h2>2. Identificação do imóvel</h2><div class="grid">
+ <div class="card" id="lc2"><h2>2. Identificação do imóvel</h2><div class="grid">
   <div><label for="l_tipo">Tipo</label><select id="l_tipo"></select></div>
   <div class="full"><label for="l_end">Endereço completo</label><input id="l_end"></div>
   <div><label for="l_bairro">Bairro</label><input id="l_bairro"></div>
@@ -512,7 +521,7 @@ button.p:hover{background:#a91f25}
   <div class="full"><label for="l_docs">Informações complementares e documentação (averbações, INCRA, CCIR, ônus…)</label><textarea id="l_docs"></textarea></div>
  </div></div>
 
- <div class="card"><h2>3. Características e vistoria</h2><div class="grid">
+ <div class="card" id="lc3"><h2>3. Características e vistoria</h2><div class="grid">
   <div><label for="l_apriv">Área privativa / construída (m²)</label><input id="l_apriv" inputmode="decimal"></div><div><label for="l_amat">Área na matrícula (m²)</label><input id="l_amat" inputmode="decimal"></div><div><label for="l_aiptu">Área no IPTU / cadastro (m²)</label><input id="l_aiptu" inputmode="decimal"></div>
   <div><label for="l_atot">Área total / terreno (m²)</label><input id="l_atot" inputmode="decimal"></div><div class="full note" id="lAreaUso"></div>
   <div><label for="l_dorm">Dormitórios</label><input id="l_dorm" inputmode="numeric"></div>
@@ -539,7 +548,7 @@ button.p:hover{background:#a91f25}
  <div class="grid" style="margin-top:8px"><div><label for="l_lat">Latitude</label><input id="l_lat" inputmode="decimal" placeholder="-23,5733"></div><div><label for="l_lon">Longitude</label><input id="l_lon" inputmode="decimal" placeholder="-46,7240"></div></div>
  <p class="note" id="lGeoMsg">As coordenadas saem no laudo com um QR Code que abre o local no Google Maps. O print do mapa continua opcional, mas deixa o laudo mais bonito.</p></div>
 
- <div class="card"><h2>4. Pesquisa de mercado (imóveis de comparação)</h2>
+ <div class="card" id="lc4"><h2>4. Pesquisa de mercado (imóveis de comparação)</h2>
   <p class="note" style="margin-top:-6px">Mínimo recomendado: 5 amostras semelhantes, na mesma região. Ofertas recebem desconto de negociação (fator oferta).</p>
   <div class="scroll"><table class="am" id="amT"><thead><tr><th>#</th><th>Situação</th><th>Endereço / bairro</th><th>Fonte</th><th>Tipo</th><th>Área m²</th><th>Dorm.</th><th>Preço R$</th><th>Data do anúncio</th><th>Oferta?</th><th>Conservação</th><th>Idade (anos)</th><th>Padrão</th><th>Localização</th><th></th></tr></thead><tbody></tbody></table></div>
   <div class="row" style="margin-top:10px"><button class="b" id="amAdd" type="button">+ Amostra</button><button class="b n" id="amWeb" type="button">Buscar amostras na internet (IA)</button><button class="b p" id="amVer" type="button">Conferir anúncios com IA</button><button class="b" id="amPrints" type="button">Anexar prints dos anúncios (vários)</button></div><input type="file" id="amPrintsIn" accept="image/*" multiple hidden>
@@ -582,13 +591,13 @@ button.p:hover{background:#a91f25}
   <div id="bRes"></div>
  </div></div>
 
- <div class="card"><h2>5. Cálculo do valor</h2><div id="calc"><p class="note">Preencha a área do imóvel e pelo menos 3 amostras.</p></div></div>
+ <div class="card" id="lc5"><h2>5. Cálculo do valor</h2><div id="calc"><p class="note">Preencha a área do imóvel e pelo menos 3 amostras.</p></div></div>
 
- <div class="card"><h2>6. Textos do laudo</h2><p class="note" style="margin-top:-6px">A IA escreve a partir dos dados acima. Revise e edite antes de assinar.</p>
+ <div class="card" id="lc6"><h2>6. Textos do laudo</h2><p class="note" style="margin-top:-6px">A IA escreve a partir dos dados acima. Revise e edite antes de assinar.</p>
   <div class="row"><button class="b p" id="lGerar" type="button">Escrever textos com IA (pesquisa o bairro e a cidade)</button><span class="note" id="lGerMsg"></span></div>
   <div id="lSecs" style="margin-top:12px"></div></div>
 
- <div class="card"><div id="lRev" class="falta" hidden style="border-color:#c98a1a;background:#fff8ea"></div><div id="lFalta" class="falta" hidden></div><div class="row">
+ <div class="card" id="lcPdf"><div id="lRev" class="falta" hidden style="border-color:#c98a1a;background:#fff8ea"></div><div id="lFalta" class="falta" hidden></div><div class="row">
   <button class="b n" id="lTudo" type="button">Completar tudo e revisar</button>
   <button class="b" id="lRevBtn" type="button">Revisar laudo</button>
   <button class="b p" id="lPdf" type="button">Baixar laudo em PDF</button>
@@ -1597,7 +1606,7 @@ let L=null,laudos=[];
 $('lSecs').innerHTML=LSECS.map(([k,t])=>`<div class="sec"><label for="${k}">${esc(t)}</label><textarea id="${k}" style="margin-top:6px"></textarea></div>`).join('');
 function lBlank(){return{id:null,numero:null,data:today(),l_dvist:today(),l_dref:today(),l_foferta:'0,90',l_descp:'10',l_varp:'5',l_metodo:'cardozo',l_arred:'5000',l_cArea:'30',l_cDorm:'1',l_cPad:'1',l_cMeses:'6',l_cOut:'30',l_cBairros:'',l_cidade:'Guarujá/SP',l_obj:'Valor de mercado para venda',amostras:[],fotos:[],mapa:null,docs:[],txt:{}}}
 function lLoad(o){L=JSON.parse(JSON.stringify(o));L.amostras=L.amostras||[];L.docs=L.docs||[];setTimeout(renderDocs,0);L.fotos=L.fotos||[];L.bens=L.bens||[];L.bensFotos=L.bensFotos||[];L.txt=L.txt||{};LF.forEach(k=>{const el=$(k);if(L[k]!=null)el.value=L[k];else if(el.tagName==='SELECT'&&!['l_padrao','l_cons'].includes(k))el.selectedIndex=0;else if(el.tagName!=='SELECT')el.value=''});
- LSECS.forEach(([k])=>$(k).value=L.txt[k]||'');$('lTitle').textContent=L.id?'Laudo '+(L.l_sol||''):'Novo laudo (PTAM)';$('lNum').textContent=L.numero?'PTAM nº '+L.numero:'';renderAm();renderLFotos();renderMapa();calc();bensUI();$('lSaved').textContent=''}
+ LSECS.forEach(([k])=>$(k).value=L.txt[k]||'');$('lTitle').textContent=L.id?'Laudo '+(L.l_sol||''):'Novo laudo (PTAM)';$('lNum').textContent=L.numero?'PTAM nº '+L.numero:'';renderAm();renderLFotos();renderMapa();calc();bensUI();$('lSaved').textContent='';try{lSnap=lSnapOf();lStatusUI();lStepsUI();$('lAutoMsg').textContent='O laudo é salvo sozinho enquanto você trabalha.';lHub()}catch(e){}}
 function lCollect(){LF.forEach(k=>L[k]=$(k).value.trim());LSECS.forEach(([k])=>L.txt[k]=$(k).value);return L}
 // amostras
 function renderAm(){$('amT').tBodies[0].innerHTML=L.amostras.map((a,i)=>`<tr data-i="${i}"><td>R${i+1}</td><td class="amst" data-st="${i}"></td><td><input data-k="end" value="${esc(a.end)}" style="min-width:160px"></td><td><input data-k="fonte" value="${esc(a.fonte)}" style="min-width:140px" placeholder="link do anúncio"></td><td><select data-k="tipo" style="width:130px">${TIPOS.map(t=>`<option ${(a.tipo||L.l_tipo)===t[0]?'selected':''}>${t[0]}</option>`).join('')}</select></td><td><input data-k="area" inputmode="decimal" value="${esc(a.area)}" style="width:80px"></td><td><input data-k="dorm" inputmode="numeric" value="${esc(a.dorm||'')}" style="width:56px"></td><td><input data-k="preco" inputmode="decimal" value="${esc(a.preco)}" style="width:120px"></td><td><input data-k="data" type="month" value="${esc(a.data||'')}" style="width:140px"></td><td><select data-k="oferta" style="width:84px"><option value="1" ${a.oferta!=='0'?'selected':''}>Oferta</option><option value="0" ${a.oferta==='0'?'selected':''}>Venda</option></select></td><td><select data-k="cons" style="width:150px">${CONS.map(c=>`<option ${a.cons===c?'selected':''}>${c}</option>`).join('')}</select></td><td><input data-k="idade" inputmode="numeric" value="${esc(a.idade||'')}" style="width:64px" title="Idade aproximada da amostra. Usada no Ross-Heidecke."></td><td><select data-k="pad" style="width:100px">${PAD.map(c=>`<option ${a.pad===c?'selected':''}>${c}</option>`).join('')}</select></td><td><input data-k="loc" inputmode="decimal" value="${esc(a.loc||'1,00')}" style="width:70px" title="Só no modo com fatores. 1,00 = mesma localização"></td><td><button class="x" type="button" aria-label="Remover amostra">×</button></td></tr><tr class="amx" data-i="${i}"><td></td><td colspan="13"><div class="amdet"><div class="amfoto">${a.foto?`<img src="${esc(a.foto.url)}" alt="Fachada R${i+1}">`:'<span>Sem foto</span>'}<button class="b" type="button" data-foto="${i}">${a.foto?'Trocar foto':'Foto da fachada / anúncio'}</button><button class="b" type="button" data-print="${i}">${a.print?'✓ Print do anúncio (trocar)':'Print do anúncio (anexo)'}</button></div><div class="amcampos"><label>Anunciante (imobiliária ou corretor)<input data-k="anunc" value="${esc(a.anunc||'')}" placeholder="Ex.: Imobiliária Praia Imóveis"></label><label>Código do anúncio<input data-k="cod" value="${esc(a.cod||'')}" placeholder="Ex.: 2789456123"></label><label>Data da consulta<input data-k="dcons" type="date" value="${esc(a.dcons||'')}"></label><label>CRECI e telefone do anunciante<input data-k="anTel" value="${esc(a.anTel||'')}" placeholder="CRECI 12345-J · (13) 99999-0000"></label><label class="w chk"><input type="checkbox" data-k="verif" ${a.verif?'checked':''}> Anúncio conferido: existe, com esta área, preço e endereço${a.verifPor?` <span class="note">(${esc(a.verifPor)})</span>`:''}</label>${a.verifMsg?`<p class="note w" style="margin:0;color:var(--red)">${esc(a.verifMsg)}</p>`:''}<label class="w">Detalhes do anúncio<textarea data-k="det" rows="2" placeholder="Ex.: 2 dorm. (1 suíte), 1 vaga, sacada, condomínio R$ 650, prédio com piscina">${esc(a.det||'')}</textarea></label></div></div></td></tr>`).join('')}
@@ -1996,8 +2005,8 @@ function updGoo(){const a=[$('l_end').value,$('l_bairro').value,$('l_cidade').va
 // salvar e abrir
 function lNext(){const y=new Date().getFullYear();const n=laudos.filter(o=>(o.numero||'').endsWith('/'+y)).map(o=>parseInt(o.numero)).filter(Boolean);return String((n.length?Math.max(...n):0)+1).padStart(3,'0')+'/'+y}
 function lList(){$('lAbrir').innerHTML='<option value="">Abrir laudo salvo…</option>'+laudos.slice().sort((a,b)=>(b.atualizado||0)-(a.atualizado||0)).map(o=>`<option value="${esc(o.id)}">${esc((o.numero||'')+' · '+(o.l_sol||'')+' · '+(o.l_end||''))}</option>`).join('')}
-async function lSave(silent){lCollect();if(!L.l_sol){toast('Preencha o solicitante');$('l_sol').focus();return false}if(!L.numero)L.numero=lNext();L.valor=CL?.valor||0;L.atualizado=Date.now();$('lNum').textContent='PTAM nº '+L.numero;if(!db)return true;
- try{if(!L.id)L.id='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const d=JSON.parse(JSON.stringify(L));await db.doc('laudos/'+L.id).set(d);const i=laudos.findIndex(o=>o.id===L.id);if(i>=0)laudos[i]=d;else laudos.push(d);lList();
+async function lSave(silent,auto){lCollect();if(!L.l_sol){if(auto){if(!lTemConteudo())return false}else{toast('Preencha o solicitante');$('l_sol').focus();return false}}if(!L.numero)L.numero=lNext();L.valor=CL?.valor||0;L.atualizado=Date.now();$('lNum').textContent='PTAM nº '+L.numero;$('lTitle').textContent='Laudo '+(L.l_sol||L.l_end||'');if(!db)return true;
+ try{if(!L.id)L.id='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const d=JSON.parse(JSON.stringify(L));await db.doc('laudos/'+L.id).set(d);const i=laudos.findIndex(o=>o.id===L.id);if(i>=0)laudos[i]=d;else laudos.push(d);lList();try{lHub()}catch(e){}
   if(!silent)toast('Laudo salvo');$('lSaved').textContent='Salvo às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return true}
  catch(e){toast('Não foi possível salvar: '+(e.message||e));return false}}
 $('lSave').onclick=()=>lSave();$('lNovo').onclick=()=>{lLoad(lBlank());scrollTo(0,0)};
@@ -2088,8 +2097,29 @@ $('lPdf').onclick=async()=>{const b=$('lPdf');lCollect();if(sample&&LSECS.some((
  try{await lRevisar(true)}catch(e){}
  const FAL=lFaltando();lMostraFalta(FAL,true);if(FAL.length){toast('Faltam '+FAL.length+' item(ns). Veja a lista e escolha se quer gerar assim mesmo.');return}await lGerarPDF()};
 async function lGerarPDF(){const b=$('lPdf');b.disabled=true;b.textContent='Gerando…';try{await lSave(true);const doc=await buildLaudoPDF();const blob=doc.output('blob');const fn='PTAM '+(L.numero||'').replace('/','-')+' - '+L.l_sol.replace(/[\\/:*?"<>|]/g,'')+'.pdf';
- if(downloads){try{await downloads.save({filename:fn,data:blob});toast('Laudo salvo')}catch(e){if(e.code!=='declined')toast('Não foi possível baixar: '+(e.message||e.code))}}else window.open(URL.createObjectURL(blob),'_blank')}
+ if(L.status!=='concluido'){L.status='concluido';L.concluidoEm=Date.now();try{await lSave(true,true);lSnap=lSnapOf();lStatusUI();lHub()}catch(e){}}
+ if(downloads){try{await downloads.save({filename:fn,data:blob});toast('PDF pronto. O laudo foi para Concluídos.')}catch(e){if(e.code!=='declined')toast('Não foi possível baixar: '+(e.message||e.code))}}else window.open(URL.createObjectURL(blob),'_blank')}
  catch(e){toast('Erro ao gerar PDF: '+(e.message||e))}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}}
+
+
+// ===== lista de laudos, status e salvamento automático
+let lAba='and',lSnap='',lSalvando=false;
+function lPct(o){const F=['l_sol','l_fin','l_tipo','l_end','l_bairro','l_cidade','l_mat','l_apriv','l_padrao','l_cons'];let n=F.filter(k=>String(o[k]||'').trim()).length;const am=(o.amostras||[]).filter(a=>a.verif).length;n+=Math.min(am,5);n+=(o.fotos||[]).length?2:0;n+=o.valor?3:0;return Math.min(100,Math.round(n/20*100))}
+function lHub(){const q=normTx($('lBusca').value||'');const con=o=>o.status==='concluido';const all=laudos.slice().sort((a,b)=>(b.atualizado||0)-(a.atualizado||0));
+ $('lCntA').textContent=all.filter(o=>!con(o)).length;$('lCntC').textContent=all.filter(con).length;
+ const lst=all.filter(o=>(lAba==='con')===con(o)).filter(o=>!q||normTx([o.numero,o.l_sol,o.l_end,o.l_bairro,o.l_cidade].join(' ')).includes(q));
+ $('lLista').innerHTML=lst.length?lst.map(o=>{const p=lPct(o);const dt=o.atualizado?new Date(o.atualizado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';return `<div class="lit${L&&L.id===o.id?' atual':''}"><div class="tx"><b>${esc(o.l_sol||'(sem solicitante)')}</b><div class="sm">${esc([o.numero?'PTAM '+o.numero:'',o.l_end,o.l_bairro].filter(Boolean).join(' · ')||'sem endereço')}</div><div class="sm">${con(o)?'Concluído'+(o.concluidoEm?' em '+new Date(o.concluidoEm).toLocaleDateString('pt-BR'):''):'Atualizado '+dt}${o.valor?' · '+brl(o.valor):''}</div>${con(o)?'':`<div class="bar" title="${p}% preenchido"><i style="width:${p}%"></i></div>`}</div><button class="b${L&&L.id===o.id?'':' p'}" type="button" data-abrir="${esc(o.id)}" style="min-height:44px">${L&&L.id===o.id?'Aberto':'Abrir'}</button></div>`}).join(''):`<p class="note" style="margin:8px 0 0">${lAba==='con'?'Nenhum laudo concluído ainda. Ao baixar o PDF, o laudo passa para cá.':'Nenhum laudo em andamento. Toque em “+ Novo laudo”.'}</p>`}
+function lStatusUI(){const c=L&&L.status==='concluido';$('lStPill').textContent=c?'Concluído':'Em andamento';$('lStPill').className='pill '+(c?'con':'and');$('lStBtn').textContent=c?'Reabrir (voltar para em andamento)':'Marcar como concluído'}
+function lStepsUI(){if(!L)return;const ok={lcDoc:(L.docs||[]).length>0,lc1:!!(L.l_sol&&L.l_fin),lc2:!!(L.l_end&&L.l_cidade&&L.l_mat),lc3:!!(L.l_apriv&&L.l_padrao&&L.l_cons),lc4:(()=>{try{const AV=amAvalia();return L.amostras.filter((a,i)=>!AV[i].mot.length).length>=amMin()}catch(e){return false}})(),lc5:!!CL,lc6:LSECS.every(([k])=>String(L.txt[k]||'').trim()),lcPdf:L.status==='concluido'};document.querySelectorAll('#lSteps a').forEach(a=>a.classList.toggle('ok',!!ok[a.dataset.go]))}
+function lSnapOf(){const o=JSON.parse(JSON.stringify(L));delete o.atualizado;return JSON.stringify(o)}
+function lTemConteudo(){return !!(L.l_sol||L.l_end||L.l_mat||(L.docs||[]).length||(L.amostras||[]).length||(L.fotos||[]).length)}
+async function lAutoSave(){if(!L||lSalvando||!db)return;try{lCollect()}catch(e){return}const sn=lSnapOf();if(sn===lSnap||!lTemConteudo())return;lSalvando=true;try{if(await lSave(true,true)){lSnap=lSnapOf();$('lAutoMsg').textContent='Salvo automaticamente às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.';lHub()}}finally{lSalvando=false}}
+setInterval(lAutoSave,8000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')lAutoSave()});
+$('lHub').addEventListener('click',e=>{const t=e.target.closest('[data-ls]');if(t){lAba=t.dataset.ls;$('lHub').querySelectorAll('[data-ls]').forEach(b=>b.classList.toggle('on',b===t));lHub();return}const a=e.target.closest('[data-abrir]');if(a){const o=laudos.find(x=>x.id===a.dataset.abrir);if(o){lAutoSave().finally(()=>{lLoad(o);lHub();$('lTitle').scrollIntoView({behavior:'smooth',block:'start'})})}}});
+$('lBusca').oninput=lHub;$('lNovo2').onclick=()=>{lAutoSave().finally(()=>{lLoad(lBlank());lHub();$('lTitle').scrollIntoView({behavior:'smooth',block:'start'})})};
+$('lStBtn').onclick=async()=>{lCollect();if(L.status==='concluido'){L.status='andamento';L.concluidoEm=null}else{L.status='concluido';L.concluidoEm=Date.now()}lStatusUI();if(await lSave(true,true))lSnap=lSnapOf();lHub();lStepsUI();toast(L.status==='concluido'?'Laudo movido para Concluídos':'Laudo voltou para Em andamento')};
+$('lSteps').addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(!a)return;e.preventDefault();const el=$(a.dataset.go);if(el){const y=el.getBoundingClientRect().top+scrollY-64;scrollTo({top:y,behavior:'smooth'})}});
+setInterval(()=>{if(document.visibilityState==='visible'&&location.hash==='#laudo')try{lStepsUI()}catch(e){}},4000);
 
 // ===== FINANÇAS =====
 const CAT_E=['Honorários PTAM','Perícia judicial','Consultoria','Outras receitas'];
@@ -2350,7 +2380,7 @@ fBlank();lLoad(lBlank());load(blank());show(location.hash.slice(1));fillCfg();
  if(!db){$('warn').style.display='block';$('lista').innerHTML='<p class="note">Armazenamento indisponível.</p>';return}$('warn').style.display='none';
  try{const s=await db.doc('config/empresa').get();if(s.exists){const d={...s.data()};if(!('favorecido' in d)){delete d.banco;delete d.agencia;delete d.conta;delete d.pix;delete d.cidade}cfg={...cfg,...d};if(!d.prazo10){cfg.dias='10';cfg.prazo10=true;try{db.doc('config/empresa').set({...cfg})}catch(e){}}fillCfg();if(!cur.id&&!$('c_nome').value)load(blank())}}catch(e){}
  try{const s=await db.collection('financas').get();fins=s.docs.map(d=>({...d.data()}));renderFin()}catch(e){}
- try{const s=await db.collection('laudos').get();laudos=s.docs.map(d=>({...d.data()}));lList()}catch(e){}
+ try{const s=await db.collection('laudos').get();laudos=s.docs.map(d=>({...d.data()}));lList();try{lHub()}catch(e){}}catch(e){}
  try{const s=await db.collection('vistorias').get();vists=s.docs.map(d=>({...d.data()}))}catch(e){}
  try{const s=await db.collection('agenda').get();agenda=s.docs.map(d=>({...d.data()}))}catch(e){}
  try{const s=await db.collection('clientes').get();clientes=s.docs.map(d=>({...d.data()}));renderCRM()}catch(e){$('clist').innerHTML='<p class="note">Não foi possível carregar os clientes.</p>'}
