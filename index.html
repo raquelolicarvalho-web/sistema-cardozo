@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797563470"></script>
+<script src="sistema.js?v=1797564082"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -594,7 +594,7 @@ button.p:hover{background:#a91f25}
   <div id="bRes"></div>
  </div></div>
 
- <div class="card" id="lc5"><h2>5. Cálculo do valor</h2><div id="calc"><p class="note">Preencha a área do imóvel e pelo menos 3 amostras.</p></div></div>
+ <div class="card" id="lc5"><h2>5. Cálculo do valor</h2><div id="calc"><p class="note">Preencha a área do imóvel e pelo menos 3 amostras.</p></div><div id="m2Reg" style="margin-top:10px"></div><button class="b" id="m2Btn" type="button" style="margin-top:8px">Pesquisar o m² médio da região</button></div>
 
  <div class="card" id="lc6"><h2>6. Textos do laudo</h2><p class="note" style="margin-top:-6px">A IA escreve a partir dos dados acima. Revise e edite antes de assinar.</p>
   <div class="row"><button class="b p" id="lGerar" type="button">Escrever textos com IA (pesquisa o bairro e a cidade)</button><span class="note" id="lGerMsg"></span></div>
@@ -1643,6 +1643,7 @@ function amostrasJustif(rows){const AVj=amAvalia();const AM=rows.map(r=>L.amostr
  P.push(`Foram utilizadas ${n} referências (dados de mercado) de ofertas reais publicadas em portais e imobiliárias, cada uma com o link do anúncio específico, conferidas na data de consulta indicada, em atendimento à ABNT NBR 14.653-2, que exige dados de mercado identificados, verificáveis e semelhantes ao imóvel avaliando.`);
  P.push(`Priorizaram-se referências do mesmo bairro do imóvel avaliando${bairroP()?' ('+bairroP()+')':''}: ${mesmo} de ${n} referência(s) pertencem a ele.`+(amp?` Para manter as referências no mesmo bairro, ${amp} delas foram admitidas com critérios ampliados (área até ±50%, um dormitório a mais de diferença e anúncios de até 12 meses), ${L.l_metodo==='fatores'?'sendo as diferenças tratadas na homogeneização pelos fatores de área e de oferta':'mantendo-se semelhança de tipologia, padrão construtivo e localização'}.`:''));
  if(viz)P.push(`Na falta de ofertas suficientes no mesmo bairro, ${viz} referência(s) foram obtidas em bairro(s) vizinho(s) de mesma cidade e padrão urbanístico e socioeconômico semelhante, integrantes da mesma região geoeconômica, conforme admite a ABNT NBR 14.653-2.`);
+ {const c=m2Comp();if(c)P.push(`Como aferição independente, pesquisou-se o preço médio de oferta do m² de ${(L.l_tipo||'imóvel').toLowerCase()} ${c.m.nivel==='bairro'?'no bairro':'na cidade'}, que é de ${brl(c.m.valor)}/m² (${c.m.fontes.map(f=>f.nome+(f.periodo?', '+f.periodo:'')).join('; ')}). A média das referências utilizadas (${brl(c.mu)}/m²) ${Math.abs(c.d)<=0.15?'é compatível com esse valor':'difere '+f2(Math.abs(c.d)*100)+'% desse valor, diferença explicada pelas características específicas das referências'} (variação de ${c.d>=0?'+':''}${f2(c.d*100)}%).`)}
  P.push(`Por se tratar de ofertas, e não de transações concluídas, aplicou-se o fator de oferta (desconto de negociação), prática usual do Método Comparativo Direto.`);
  return P}
 
@@ -1712,7 +1713,7 @@ function calc(){lCollect();const AV=amAvalia();amPintaSituacao(AV);$('w_fo').hid
  CL={rh:RH?{...RH,depAv,K:rhK(L.l_idade,RH.vu,L.l_cons)}:null,excl:L.amostras.map((a,i)=>({i:i+1,a,mot:AV[i].mot})).filter(x=>x.mot.length),rows,m,sd,cv,n:v.length,icMin:m-t*sd/Math.sqrt(v.length),icMax:m+t*sd/Math.sqrt(v.length),A,aval,dp,calcV,valor,vp,min:valor*(1-vp),max:valor*(1+vp),fat};
  $('calc').innerHTML=`<div class="scroll"><table class="am"><thead><tr><th>Ref.</th><th>V.G.V/L</th><th>Área m²</th><th>Preço do m²</th>${fat?'<th>F. oferta</th><th>F. área</th><th>'+(RH?'F. deprec.':'F. cons.')+'</th><th>F. padrão</th><th>F. local.</th><th>Homog.</th><th>Situação</th>':''}</tr></thead><tbody>${rows.map(r=>`<tr><td>R${r.i}</td><td>${esc(brl(r.pr))}</td><td>${f2(r.ar)}</td><td>${f2(r.u)}</td>${fat?`<td>${f2(r.Fo)}</td><td>${f2(r.Fa)}</td><td>${f2(r.Fc)}</td><td>${f2(r.Fp)}</td><td>${f2(r.Fl)}</td><td><b>${f2(r.h)}</b></td><td>${r.ok?'Válida':'Descartada'}</td>`:''}</tr>`).join('')}</tbody></table></div>
  <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${esc(brl(m))}</b><span>VM: valor médio do m² (${v.length} referências)</span></div><div class="kpi"><b>${esc(brl(aval))}</b><span>VM × ${f2(A)} m²</span></div><div class="kpi"><b>${f2(cv*100)}%</b><span>variação entre as referências</span></div><div class="kpi r"><b>${esc(brl(valor))}</b><span>valor de mercado${dp?` (−${f2(dp*100)}% oferta)`:''}${vf?' · ajustado':''}</span></div></div>
- <p class="note">${esc(extenso(valor))}. Variação aceitável (±${f2(vp*100)}%): ${esc(brl(CL.min))} a ${esc(brl(CL.max))}.${cv>0.3?' Atenção: as referências variam muito entre si; confira os dados.':''}</p>`}
+ <p class="note">${esc(extenso(valor))}. Variação aceitável (±${f2(vp*100)}%): ${esc(brl(CL.min))} a ${esc(brl(CL.max))}.${cv>0.3?' Atenção: as referências variam muito entre si; confira os dados.':''}</p>`;try{m2Mostra()}catch(e){}}
 $('v-laudo').addEventListener('input',e=>{if(e.target.closest('#amT')||e.target.closest('#lSecs')||e.target.id==='lIn')return;calc()});
 $('v-laudo').addEventListener('change',e=>{if(e.target.closest('#amT')||e.target.closest('#lSecs'))return;calc()});
 // fotos e mapa
@@ -1812,7 +1813,7 @@ $('amWeb').onclick=async()=>{if(!sample){toast('IA indisponível aqui');return}l
  if(!L.l_bairro&&!L.l_cidade){toast('Preencha bairro e cidade');return}
  const b=$('amWeb');b.disabled=true;$('amMsg').textContent='Buscando anúncios semelhantes… pode levar até 2 minutos.';
  const PORT=['ZAP Imóveis, Viva Real e Imovelweb','QuintoAndar, Loft, OLX, Chaves na Mão, SPimovel e sites de imobiliárias da região','qualquer portal ou imobiliária'];
- const busca=async(etapa)=>{const largo=etapa>=3,amp=etapa===2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(0,15);const ar=areaCalc().A,fx=amp?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
+ const busca=async(etapa)=>{const largo=etapa>=3,amp=etapa===2;const ja=(L.amostras||[]).map(x=>x.fonte).filter(Boolean).slice(-40);const ar=areaCalc().A,fx=amp?Math.max(50,num(L.l_cArea)||30):(num(L.l_cArea)||30);
   const res=await sample(`${KB}\nPesquise na internet anúncios ATUAIS de venda de imóveis semelhantes a este, para uso como referências (amostras) em avaliação pelo método comparativo direto:
 Tipo: ${L.l_tipo}; bairro/região: ${bairroP()}; cidade: ${L.l_cidade}; área: ${ar} m²; dormitórios: ${L.l_dorm||'?'}; vagas: ${L.l_vaga||'?'}; padrão: ${L.l_padrao}.
 Nesta busca, procure principalmente em: ${PORT[Math.min(etapa,2)]}. Faça várias buscas curtas, por exemplo "${L.l_tipo} à venda ${bairroP()} ${L.l_cidade} ${ar} m²" e "${L.l_tipo} ${L.l_dorm||''} quartos ${bairroP()}". O título e o resumo da página do anúncio costumam trazer área e preço (ex.: "65 m² por R$ 727.000,00"): pode usar esses números, copiados exatamente.${ja.length?' Já tenho estes anúncios, não repita: '+ja.join(' , '):''}
@@ -1821,13 +1822,16 @@ REGRA ABSOLUTA: NUNCA invente, estime ou complete anúncios. Só inclua anúncio
 Traga até 6 anúncios. Responda SOMENTE com um array JSON (sem texto antes ou depois) de objetos {"end":"rua, bairro e cidade do anúncio","fonte":"URL do anúncio","tipo":"tipo do imóvel","area":número em m²,"dorm":número de dormitórios,"preco":número,"data":"AAAA-MM da publicação ou atualização do anúncio","anunc":"nome da imobiliária ou corretor anunciante","cod":"código do anúncio no portal, se constar","anTel":"CRECI e/ou telefone do anunciante, se constar","det":"resumo do anúncio: dormitórios, suítes, vagas, condomínio, IPTU, diferenciais","cons":"um de: ${CONS.join(' | ')}","pad":"Baixo | Normal | Alto | Luxo"}. Só inclua anúncios com área e preço informados.`,{cache:false,webSearch:true,modelTier:'default'});
   return amJSON(res&&res.text)};
  try{let n=0,largo=false,erros=0,ultE=null;const meta=amMin()+1;
-  const okN=()=>amAvalia().filter(r=>!r.mot.filter(m=>m!=='anúncio não conferido').length).length;
-  for(let et=0;et<4;et++){if(et>0&&okN()>=meta)break;
-   $('amMsg').textContent=et===0?'Buscando anúncios no mesmo bairro (1 de 4)… pode levar alguns minutos.':et===1?`Encontrei ${n}. Buscando no mesmo bairro em mais portais (2 de 4)…`:et===2?`Encontrei ${n}. Ampliando os critérios, ainda no mesmo bairro (3 de 4)…`:`Encontrei ${n}. Só agora buscando em bairros vizinhos (4 de 4)…`;
+  const aceitas=()=>amAvalia().filter(r=>!r.mot.length).length;const SEQ=[0,1,2,3,1,2,3,2];const DESC=['no mesmo bairro, portais grandes','no mesmo bairro, outros portais e imobiliárias','no mesmo bairro, critérios ampliados','em bairros vizinhos'];
+  const confere=async novos=>{for(const [k,a] of novos.entries()){$('amMsg').textContent=`Conferindo os anúncios novos (${k+1} de ${novos.length})… aceitas até agora: ${aceitas()} de ${amMin()}.`;try{const m=await amConferir(a);if(m){a.verif=false;a.verifMsg='Não conferido: '+m}else{a.verif=true;a.verifPor='conferido pela IA em '+fmtDate(today());a.verifMsg='';a.dcons=today()}}catch(e){if(e.code==='not_granted'||e.code==='rate_limited')throw e;a.verifMsg='Não conferido: erro ao abrir ('+(e.code||'falha')+')'}}renderAm();calc()};
+  {const pend=L.amostras.filter(a=>a&&!a.verif&&a.fonte&&!a.verifMsg);if(pend.length)await confere(pend)}
+  for(let r=0;r<SEQ.length;r++){const et=SEQ[r];if(aceitas()>=amMin())break;
+   $('amMsg').textContent=`Buscando amostras ${DESC[et]} (rodada ${r+1} de ${SEQ.length})… aceitas até agora: ${aceitas()} de ${amMin()}. Pode levar alguns minutos.`;
    let arr=[];try{arr=await busca(et)}catch(e){if(e.code==='not_granted'||e.code==='rate_limited')throw e;erros++;ultE=e;continue}
-   for(const a of arr){if(!num(a.area)||!num(a.preco))continue;const fo=String(a.fonte||'').trim();if(!/^https?:\/\//i.test(fo))continue;if(L.amostras.some(x=>x.fonte&&x.fonte===fo))continue;L.amostras.push({end:String(a.end||''),fonte:fo,tipo:TIPOS.some(t=>t[0]===a.tipo)?a.tipo:L.l_tipo,dorm:a.dorm!=null?String(parseInt(a.dorm)||''):'',data:/^\d{4}-\d{2}/.test(a.data||'')?String(a.data).slice(0,7):'',anunc:String(a.anunc||''),cod:String(a.cod||''),anTel:String(a.anTel||''),det:String(a.det||''),area:f2(num(a.area)),preco:f2(num(a.preco)),oferta:'1',cons:CONS.includes(a.cons)?a.cons:'Regular',pad:PAD.includes(a.pad)?a.pad:'Normal',loc:'1,00',viz:et>=3,amp:et===2});n++;if(et>=2)largo=true}
-   renderAm();calc()}
-  renderAm();calc();if(n){await $('amVer').onclick()}if(n)$('amMsg').textContent=`${n} referência(s) encontrada(s)${largo?' (incluindo bairros vizinhos)':''}. Conferi cada link: as que não puderam ser confirmadas não entram na média. As que não passarem nos critérios ficam em vermelho.`;else amLinks(erros>=3?'A busca falhou ('+(ultE?.code||ultE?.message||'erro')+'). Toque em "Buscar amostras" de novo, ou abra os portais abaixo e cadastre aqui.':'Não encontrei anúncios com área e preço publicados. Abra os portais abaixo, escolha anúncios parecidos e cadastre aqui.')}
+   const novos=[];
+   for(const a of arr){if(!num(a.area)||!num(a.preco))continue;const fo=String(a.fonte||'').trim();if(!/^https?:\/\//i.test(fo))continue;if(L.amostras.some(x=>x.fonte&&x.fonte===fo))continue;L.amostras.push({end:String(a.end||''),fonte:fo,tipo:TIPOS.some(t=>t[0]===a.tipo)?a.tipo:L.l_tipo,dorm:a.dorm!=null?String(parseInt(a.dorm)||''):'',data:/^\d{4}-\d{2}/.test(a.data||'')?String(a.data).slice(0,7):'',anunc:String(a.anunc||''),cod:String(a.cod||''),anTel:String(a.anTel||''),det:String(a.det||''),area:f2(num(a.area)),preco:f2(num(a.preco)),oferta:'1',cons:CONS.includes(a.cons)?a.cons:'Regular',pad:PAD.includes(a.pad)?a.pad:'Normal',loc:'1,00',viz:et>=3,amp:et===2});novos.push(L.amostras[L.amostras.length-1]);n++;if(et>=3)largo=true}
+   renderAm();calc();if(novos.length)await confere(novos)}
+  renderAm();calc();const ac=aceitas();try{$('amMsg').textContent='Pesquisando o preço médio do m² da região para comparar…';await lM2Regiao()}catch(e){}m2Mostra();if(n||ac)$('amMsg').textContent=ac>=amMin()?`Pronto: ${ac} amostra(s) aceita(s) de ${amMin()} necessárias${largo?' (algumas de bairros vizinhos)':''}. ${n} anúncio(s) novo(s) encontrado(s) e conferido(s).`:`Busquei em todas as etapas e consegui ${ac} amostra(s) aceita(s) de ${amMin()}. Veja as recusadas em vermelho (motivo ao lado) ou cadastre anúncios pelos portais.`;else amLinks(erros>=3?'A busca falhou ('+(ultE?.code||ultE?.message||'erro')+'). Toque em "Buscar amostras" de novo, ou abra os portais abaixo e cadastre aqui.':'Não encontrei anúncios com área e preço publicados. Abra os portais abaixo, escolha anúncios parecidos e cadastre aqui.')}
  catch(e){if(e.code==='rate_limited')$('amMsg').textContent='Limite de uso da IA atingido. Tente de novo em alguns minutos.';else if(e.code==='not_granted')$('amMsg').textContent='Preciso da sua permissão para usar a IA. Toque de novo e permita.';else amLinks('A busca demorou ou falhou ('+(e.code||e.message||'erro')+'). Tente de novo, ou abra os portais abaixo e cadastre os anúncios aqui.')}finally{b.disabled=false}};
 function lerObj(t){t=String(t||'').replace(/```(?:json)?/gi,'');const i=t.indexOf('{'),j=t.lastIndexOf('}');if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1))}catch(e){}}return null}
 $('amPrints').onclick=()=>{if(!(L.amostras||[]).length){toast('Busque ou cadastre as amostras antes');return}$('amPrintsIn').click()};
@@ -1931,7 +1935,7 @@ let lTudoOn=false;
 async function lCompletar(origem){if(lTudoOn||!sample)return;lTudoOn=true;const b=$('lTudo');if(b){b.disabled=true;b.textContent='Completando…'}
  try{lCollect();if(typeof mapaGeoSite==='function')await mapaGeoSite();if(!geoOk()&&L.l_end)try{await lGeo(true)}catch(e){}if(typeof mapaGeoSite==='function')await mapaGeoSite();
   if(LSECS.some(([k])=>!String(L.txt[k]||'').trim())||(L.amostras||[]).length<amMin())await lEscrever();
-  try{await lCompletaAm()}catch(e){}try{await amFotosAuto()}catch(e){}lCollect();calc();await lRevisar(true);
+  try{await lCompletaAm()}catch(e){}try{await lM2Regiao()}catch(e){}try{await amFotosAuto()}catch(e){}lCollect();calc();await lRevisar(true);
   const AV=amAvalia();const ok=L.amostras.filter((a,i)=>!AV[i].mot.length).length;
   lBubble(`Laudo completado${origem?' a partir do chat':''}. Amostras aceitas: ${ok} de ${amMin()}. Veja a revisão logo acima do botão do PDF.`,'a');try{if(L.l_sol)await lSave()}catch(e){}}
  catch(e){lBubble('Parei no meio ('+(e?.code||e?.message||'erro')+'). Toque em "Completar tudo e revisar" para continuar.','a')}
@@ -1940,6 +1944,7 @@ $('lTudo').onclick=()=>lCompletar(false);
 function lChecagens(){lCollect();calc();const P=[];const add=(g,c,t)=>P.push({gravidade:g,campo:c,texto:t});
  const ap=num(L.l_apriv),at=num(L.l_atot),am=num(L.l_amat),ai=num(L.l_aiptu);
  areaProbs().forEach(t=>add('alta','Área do imóvel',t));
+ {const c=m2Comp();if(c){const t='A média das amostras ('+brl(c.mu)+'/m²) está '+f2(Math.abs(c.d)*100)+'% '+(c.d>0?'acima':'abaixo')+' do m² médio publicado para a região ('+brl(c.m.valor)+'/m²).';if(Math.abs(c.d)>0.25)add('alta','Média',t+' Revise as amostras: podem ser de padrão ou localização diferentes.');else if(Math.abs(c.d)>0.15)add('média','Média',t+' Vale conferir se as amostras representam bem o bairro.')}}
  if(ai&&ap&&Math.abs(ai-ap)/ap>0.05&&(!at||Math.abs(ai-at)/at>0.05))add('média','Áreas','A área do IPTU ('+f2(ai)+' m²) difere mais de 5% das áreas do laudo.');
  if(L.l_dref&&L.l_dref>today())add('média','Data de referência','A data de referência está no futuro.');
  if(L.l_dvist&&L.l_dref&&L.l_dvist>L.l_dref)add('baixa','Datas','A vistoria está depois da data de referência do valor.');
@@ -2106,6 +2111,21 @@ async function lGerarPDF(){const b=$('lPdf');b.disabled=true;b.textContent='Gera
  catch(e){toast('Erro ao gerar PDF: '+(e.message||e))}finally{b.disabled=false;b.textContent='Baixar laudo em PDF'}}
 
 
+
+// ===== m² médio da região (aferição das amostras)
+async function lM2Regiao(force){if(!sample)return null;lCollect();const bp=bairroP();if(!bp&&!L.l_cidade)return null;const chave=[L.l_tipo,bp,L.l_cidade].join('|');if(!force&&L.m2reg&&L.m2reg.chave===chave&&Date.now()-(L.m2reg.em||0)<7*864e5)return L.m2reg;
+ const r=await sample.json(`Pesquise na internet o PREÇO MÉDIO ATUAL DO METRO QUADRADO de ${L.l_tipo||'imóvel'} à venda no bairro ${bp}, cidade ${L.l_cidade}. Use fontes de índices e estatísticas de mercado, por exemplo: Índice FipeZAP, páginas de "preço médio do m²" do ZAP Imóveis, Viva Real, QuintoAndar, Imovelweb, Loft, Agente Imóvel, MySide ou Secovi. Prefira o dado do bairro; se não houver, use o da cidade e indique isso. NUNCA invente: só use números que aparecem nas fontes, com o link e o período do dado.
+Responda só com JSON: {"valor_m2":número em R$/m²,"min":número ou null,"max":número ou null,"nivel":"bairro" ou "cidade","fontes":[{"nome":"nome da fonte","url":"https://...","valor":número,"periodo":"mês/ano"}],"obs":"frase curta"}. Se não achar nada confiável, responda {"valor_m2":null,"fontes":[]}.`,{cache:false,webSearch:true});
+ const fontes=(r&&Array.isArray(r.fontes)?r.fontes:[]).filter(f=>/^https?:\/\//.test(f.url||'')&&Number(f.valor)>0);
+ if(!r||!(Number(r.valor_m2)>0)||!fontes.length){L.m2reg={chave,em:Date.now(),valor:0,fontes:[]};m2Mostra();return L.m2reg}
+ L.m2reg={chave,em:Date.now(),valor:Number(r.valor_m2),min:Number(r.min)||null,max:Number(r.max)||null,nivel:r.nivel==='bairro'?'bairro':'cidade',fontes:fontes.slice(0,5).map(f=>({nome:String(f.nome||'fonte'),url:f.url,valor:Number(f.valor),periodo:String(f.periodo||'')})),obs:String(r.obs||'')};m2Mostra();return L.m2reg}
+function m2Comp(){const m=L&&L.m2reg;if(!m||!m.valor||!CL||!CL.rows||!CL.rows.length)return null;const mu=CL.rows.reduce((s,r)=>s+r.u,0)/CL.rows.length;return{d:(mu-m.valor)/m.valor,m,mu}}
+function m2Mostra(){const e=$('m2Reg');if(!e||!L)return;const m=L.m2reg;let h='';
+ if(m&&!m.valor)h='<p class="note">Não encontrei preço médio do m² publicado para este bairro. Toque em “Pesquisar o m² médio da região” para tentar de novo.</p>';
+ else if(m){const c=m2Comp();const ad=c?Math.abs(c.d):0;const cor=!c?'#5b6476':ad>0.25?'#b3261e':ad>0.15?'#a86b00':'#2e7d32';
+  h=`<div style="border-left:4px solid ${cor};padding:8px 12px;background:var(--soft);border-radius:8px"><b>Conferência com o m² da região:</b> ${esc(brl(m.valor))}/m² (${m.nivel==='bairro'?'média do bairro':'média da cidade'})${m.min&&m.max?' · faixa de '+esc(brl(m.min))+' a '+esc(brl(m.max)):''}.`+(c?` Média das amostras: ${esc(brl(c.mu))}/m², <b style="color:${cor}">${c.d>=0?'+':''}${f2(c.d*100)}%</b> ${ad<=0.15?'(compatível)':ad<=0.25?'(confira as amostras)':'(muito diferente: revise as amostras)'}.`:'')+`<div class="note" style="margin-top:4px">Fontes: ${m.fontes.map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.nome)}</a>${f.periodo?' ('+esc(f.periodo)+')':''}`).join(' · ')}</div></div>`}
+ if(e._h!==h){e._h=h;e.innerHTML=h}}
+$('m2Btn').onclick=async()=>{const b=$('m2Btn');b.disabled=true;b.textContent='Pesquisando…';try{await lM2Regiao(true);calc();m2Mostra()}catch(e){toast('Não consegui pesquisar agora')}finally{b.disabled=false;b.textContent='Pesquisar o m² médio da região'}};
 // ===== lista de laudos, status e salvamento automático
 let lAba='and',lSnap='',lSalvando=false;
 function lPct(o){const F=['l_sol','l_fin','l_tipo','l_end','l_bairro','l_cidade','l_mat','l_apriv','l_padrao','l_cons'];let n=F.filter(k=>String(o[k]||'').trim()).length;const am=(o.amostras||[]).filter(a=>a.verif).length;n+=Math.min(am,5);n+=(o.fotos||[]).length?2:0;n+=o.valor?3:0;return Math.min(100,Math.round(n/20*100))}
