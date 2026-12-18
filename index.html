@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
-<script src="sistema.js?v=1797563123"></script>
+<script src="sistema.js?v=1797563470"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -314,6 +314,8 @@ button.p:hover{background:#a91f25}
 .lit{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;background:var(--card)}.lit .tx{flex:1;min-width:0}.lit b{display:block;font-size:15px}.lit .sm{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lit .bar{height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.lit .bar i{display:block;height:100%;background:#2e7d32}
 .lit.atual{border:2px solid var(--navy)}.lsteps{position:sticky;top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;padding:8px 2px;margin:-4px 0 10px;background:var(--bg);scrollbar-width:none}.lsteps a{flex:0 0 auto;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}.lsteps a.ok{border-color:#2e7d32;color:#2e7d32}.lsteps a.ok::before{content:'✓ '}
 .lstat{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--mute)}.lstat .pill{padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px}.pill.and{background:#fff3cd;color:#7a5a00}.pill.con{background:#e3f4e6;color:#1e6b2a}
+.docdrop{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 18px;border:2px dashed #ffffff66;border-radius:14px;background:#ffffff12;color:#fff;font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer}.docdrop small{display:block;font-size:13px;font-weight:400;color:#c9d2e3;margin-top:2px}.docdrop:hover{background:#ffffff1f}
+.chatmais{margin-top:14px;border-top:1px solid #ffffff26;padding-top:12px}.chatmais summary{cursor:pointer;font-weight:700;color:#fff;min-height:32px}.chatmais summary span{font-weight:400;color:#b9c3d6;font-size:13px}.chatmais textarea{margin-top:10px}
 </style>
 </head>
 <body>
@@ -485,19 +487,20 @@ button.p:hover{background:#a91f25}
   <div class="row" style="display:none"><select id="lAbrir" aria-label="Abrir laudo salvo" style="width:auto;flex:1"><option value="">Abrir laudo salvo…</option></select><button class="b" id="lNovo" type="button">Novo em branco</button></div><div class="lstat"><span class="pill and" id="lStPill">Em andamento</span><span id="lAutoMsg">O laudo é salvo sozinho enquanto você trabalha.</span><button class="b" id="lStBtn" type="button" style="margin-left:auto;min-height:36px">Marcar como concluído</button></div></div>
  <nav class="lsteps" id="lSteps" aria-label="Etapas do laudo"><a href="#" data-go="lcDoc">Documentos</a><a href="#" data-go="lc1">1 Solicitante</a><a href="#" data-go="lc2">2 Imóvel</a><a href="#" data-go="lc3">3 Características</a><a href="#" data-go="lc4">4 Amostras</a><a href="#" data-go="lc5">5 Cálculo</a><a href="#" data-go="lc6">6 Textos</a><a href="#" data-go="lcPdf">Revisão e PDF</a></nav>
 
- <div class="card chat" id="lcDoc"><h2>Assistente do laudo</h2><p class="note" style="margin:-6px 0 0">Cole suas anotações da vistoria, os dados da matrícula ou do IPTU, ou anexe fotos desses documentos. A IA preenche os campos abaixo.</p>
-  <div class="log" id="lLog" aria-live="polite"></div>
-  <textarea id="lIn" placeholder="Ex.: Apto 82, 8º andar, 2 dorms (1 suíte), 1 vaga, 68 m² privativos, prédio de 1995, bom estado, reformado em 2020. Matrícula 45.678 do 1º CRI de Guarujá…"></textarea>
-  <div class="chips" id="lFiles"></div>
-  <div class="docs"><b>Documentos do cliente</b> <span class="note" style="color:#c9d2e3">(matrícula, IPTU, CCIR, planta, escritura… em foto ou PDF)</span>
-   <div id="lDocs" class="chips"></div>
-   <div class="row" style="margin-top:8px"><button class="b" id="lDocAdd" type="button" style="background:transparent;color:#fff">+ Adicionar documentos</button><button class="b p" id="lDocLer" type="button">Ler documentos e preencher os campos</button></div>
-   <input type="file" id="lDocIn" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden></div>
-  <div class="row" style="margin-top:10px"><button class="b p" id="lSend" type="button">Preencher</button><button class="b" id="lAtt" type="button" style="background:transparent;color:#fff">Anexar foto de documento</button></div>
-  <input type="file" id="lImg" accept="image/jpeg,image/png,image/webp" multiple hidden>
+ <div class="card chat" id="lcDoc"><h2>Comece pelos documentos</h2><p class="note" style="margin:-6px 0 12px">Envie a matrícula, a escritura ou o carnê do IPTU. O Sistema lê, preenche a ficha, pesquisa o bairro e busca as amostras sozinho.</p>
+  <button type="button" class="docdrop" id="lDocAdd"><span style="font-size:26px;line-height:1">📎</span><span>Enviar documentos<small>foto ou PDF · pode enviar vários</small></span></button>
+  <input type="file" id="lDocIn" accept="image/jpeg,image/png,image/webp,application/pdf" multiple hidden>
+  <div id="lDocs" class="chips" style="margin-top:10px"></div>
+  <button class="b" id="lDocLer" type="button" style="display:none;margin-top:8px;background:transparent;color:#fff">Ler os documentos de novo</button>
+  <div class="log" id="lLog" aria-live="polite" style="margin-top:12px"></div>
+  <details class="chatmais"><summary>Escrever para o assistente <span>(opcional: anotações da vistoria, correções, pedidos)</span></summary>
+   <textarea id="lIn" placeholder="Ex.: Apto 82, 8º andar, 2 dorms (1 suíte), 1 vaga, bom estado, reformado em 2020. Ou: “refaça a busca de amostras”."></textarea>
+   <div class="chips" id="lFiles"></div>
+   <div class="row" style="margin-top:8px"><button class="b p" id="lSend" type="button">Enviar</button><button class="b" id="lAtt" type="button" style="background:transparent;color:#fff">📷 Anexar foto</button></div>
+   <input type="file" id="lImg" accept="image/jpeg,image/png,image/webp" multiple hidden></details>
  </div>
 
- <details class="card"><summary><b>Base técnica do sistema</b> <span class="note">(o que a IA segue ao preencher, pesquisar e redigir)</span></summary><div id="kbTxt" class="note" style="white-space:pre-wrap;margin-top:10px"></div></details>
+ 
  <div class="card" id="lc1"><h2>1. Solicitante e finalidade</h2><div class="grid">
   <div><label for="l_sol">Solicitante</label><input id="l_sol"></div>
   <div><label for="l_soldoc">CPF / CNPJ do solicitante</label><input id="l_soldoc"></div>
@@ -604,6 +607,7 @@ button.p:hover{background:#a91f25}
   <button class="b" id="lCheck" type="button">Conferir o que falta</button>
   <button class="b n" id="lSave" type="button">Salvar laudo</button>
  </div><p class="note">O PTAM deve ser revisado e assinado pelo avaliador responsável (CRECI e CNAI), com o selo certificador quando exigido.</p><p class="note" id="lSaved"></p></div>
+ <details class="card"><summary><b>Base técnica do sistema</b> <span class="note">(o que a IA segue ao preencher, pesquisar e redigir)</span></summary><div id="kbTxt" class="note" style="white-space:pre-wrap;margin-top:10px"></div></details>
 </section>
 
 <section class="v" id="v-fin">
@@ -1726,7 +1730,7 @@ $('lMapa').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 // assistente do laudo
 let lImgs=[];const lLog=$('lLog');
 function lBubble(t,w){const d=document.createElement('div');d.className='msg '+w;d.textContent=t;lLog.append(d);lLog.scrollTop=lLog.scrollHeight;return d}
-lBubble('Me mande as anotações da vistoria e os dados da matrícula ou do IPTU, em texto ou foto. Eu preencho os campos.','a');
+lBubble('Quando você enviar os documentos, eu mostro aqui o que estou fazendo e o que ainda falta.','a');
 const showLF=()=>$('lFiles').innerHTML=lImgs.map(f=>`<span>${esc(f.name||'imagem')}</span>`).join('');
 $('lAtt').onclick=()=>$('lImg').click();$('lImg').onchange=e=>{lImgs.push(...e.target.files);e.target.value='';showLF()};
 $('lIn').addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(fs.length){e.preventDefault();e.stopPropagation();lImgs.push(...fs);showLF()}});
@@ -1753,7 +1757,7 @@ Responda só com JSON: {"resposta":"frase curta em português dizendo o que pree
  finally{$('lSend').disabled=false}};
 
 // ===== documentos do cliente: guardar e ler com IA
-function renderDocs(){L.docs=L.docs||[];$('lDocs').innerHTML=L.docs.length?L.docs.map((d,i)=>`<span>${esc(d.name)}<button type="button" data-di="${i}" aria-label="Remover ${esc(d.name)}">×</button></span>`).join(''):'<span>Nenhum documento ainda</span>'}
+function renderDocs(){L.docs=L.docs||[];$('lDocs').innerHTML=L.docs.length?L.docs.map((d,i)=>`<span>${esc(d.name)}<button type="button" data-di="${i}" aria-label="Remover ${esc(d.name)}">×</button></span>`).join(''):'<span>Nenhum documento ainda</span>';const lb=$('lDocLer');if(lb)lb.style.display=L.docs.length?'':'none'}
 $('lDocs').addEventListener('click',e=>{const i=e.target.dataset.di;if(i==null)return;L.docs.splice(+i,1);renderDocs()});
 $('lDocAdd').onclick=()=>$('lDocIn').click();
 $('lDocIn').onchange=async e=>{const fs=[...e.target.files];e.target.value='';for(const f of fs){try{let r;if(assets){const u=await assets.upload(f);r={id:u.id,url:u.url||('/_blob/'+u.id)}}else r={id:null,url:URL.createObjectURL(f)};L.docs=L.docs||[];L.docs.push({...r,name:f.name||'documento',type:f.type})}catch(err){toast('Falha ao enviar '+f.name)}}renderDocs();if(fs.length&&sample&&(L.docs||[]).length)lAuto()};
