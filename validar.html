@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conferir autenticidade de laudo – Cardozo Avaliações e Perícias</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="icones/icone-192.png">
+<style>
+:root{--navy:#1d2b44;--acc:#2a6ebb;--line:#d9dee7;--ok:#1e7d3a;--bad:#c1272d}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f5f9;color:#1e1e1e}
+header{background:var(--navy);color:#fff;padding:18px 16px}header b{font-size:18px}header div{opacity:.85;font-size:13px}
+main{max-width:640px;margin:0 auto;padding:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;text-transform:uppercase;letter-spacing:.08em}
+button{font:inherit;padding:10px 16px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer}
+.st{font-size:20px;font-weight:700;margin:0 0 8px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:0}dt{color:#667;font-size:14px}dd{margin:0;font-weight:600}
+.note{color:#667;font-size:13px}
+</style></head><body>
+<header><b>Cardozo Avaliações e Perícias</b><div>Conferência de autenticidade de Parecer Técnico de Avaliação Mercadológica (PTAM)</div></header>
+<main>
+<div class="card"><form id="f"><input id="c" placeholder="Código de autenticidade" aria-label="Código de autenticidade" autocomplete="off" maxlength="16"><button>Conferir</button></form>
+<p class="note">O código está na página de assinatura e no rodapé de cada página do laudo.</p></div>
+<div class="card" id="r" hidden></div>
+<p class="note">Esta página mostra os dados registrados no momento da emissão do laudo. Compare-os com o documento que você recebeu: se algum dado estiver diferente, o documento pode ter sido alterado.</p>
+</main>
+<script>
+const SB='https://onjhvdoabpbflkvjlxsg.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9uamh2ZG9hYnBiZmxrdmpseHNnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTUzMjAsImV4cCI6MjExMjkzMTMyMH0.rz7zBco4EMkWLCA5Yj7TvTzsntousyoxeoZEwTsI54Q';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>n==null||n===''?'-':(+n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dt=s=>{if(!s)return'-';const d=new Date(String(s).length===10?s+'T12:00:00':s);return d.toLocaleDateString('pt-BR')+(String(s).length>10?' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')};
+async function conferir(c){c=String(c||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const r=document.getElementById('r');if(!c)return;r.hidden=false;r.innerHTML='<p class="note">Consultando…</p>';
+ try{const res=await fetch(SB+'/rest/v1/rpc/validar_laudo',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},body:JSON.stringify({p_codigo:c})});if(!res.ok)throw new Error('HTTP '+res.status);const d=await res.json();
+  if(!d){r.innerHTML='<p class="st bad">Código não encontrado</p><p>Não há laudo registrado com o código <b>'+esc(c)+'</b>. Confira se digitou corretamente. Se o código estiver certo, este documento não foi emitido pelo sistema da Cardozo Avaliações e Perícias.</p>';return}
+  if(d.anulado){r.innerHTML='<p class="st bad">Laudo cancelado</p><p>O laudo de código <b>'+esc(c)+'</b> foi cancelado pelo emissor e não tem mais validade.</p>';return}
+  const L=[['Código',d.codigo],['PTAM nº',d.numero||'-'],['Imóvel',[d.tipo,d.imovel,d.cidade].filter(Boolean).join(' – ')],['Finalidade',d.finalidade||'-'],['Valor de mercado',brl(d.valor)],['Data de referência',dt(d.data_ref)],['Solicitante',d.solicitante||'-'],['Avaliador',d.avaliador||'-'],['Registro',d.registro||'-'],['Selo CNAI/COFECI',d.selo||'-'],['Enquadramento NBR 14.653-2',d.grau||'-'],['Emitido em',dt(d.emitido_em)],['Última emissão',dt(d.atualizado_em)+(d.versoes>1?' ('+d.versoes+' emissões)':'')]];
+  r.innerHTML='<p class="st ok">✓ Laudo autêntico</p><dl>'+L.map(([k,v])=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p class="note" style="margin-top:12px">Se o documento foi emitido mais de uma vez, vale a última emissão.</p>'}
+ catch(e){r.innerHTML='<p class="st bad">Não foi possível consultar agora</p><p class="note">Tente de novo em alguns minutos. ('+esc(e.message)+')</p>'}}
+document.getElementById('f').onsubmit=e=>{e.preventDefault();conferir(document.getElementById('c').value)};
+const q=new URLSearchParams(location.search).get('c');if(q){document.getElementById('c').value=q;conferir(q)}
+</script></body></html>
